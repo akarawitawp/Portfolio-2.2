@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงรีดเหล็กเส้น 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงรีดเหล็กเส้นข้ออ้อย เตาอุ่นแท่งเหล็กแบบคานเดิน หัวพ่นน้ำแรงดันสูงขจัดสะเก็ด แท่นรีดหยาบ กลาง ละเอียด 12 แท่น สลับแนวนอนแนวตั้ง กรรไกรบิน อ่างน้ำชุบผิว แท่นพักเย็น มัดเหล็กเส้น เหล็กร้อนแดงยาวขึ้นและวิ่งเร็วขึ้นทีละแท่น ติดตามแท่งเหล็ก (rebar rolling mill, walking beam furnace, rolling stands, cooling bed simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100e0d;--pan:#1b1816;--ln:#332d29;--ink:#f2eee8;--mu:#a69c90;--acc:#ff6a1a;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>โรงรีดเหล็กเส้น</h1>
+  <p>แท่งเหล็ก (Billet) <i>→</i> เตาอุ่น 1,150 °C <i>→</i> พ่นน้ำขจัดสะเก็ด <i>→</i> แท่นรีดหยาบ <i>→</i> แท่นรีดกลาง <i>→</i> แท่นรีดละเอียด <i>→</i> อ่างน้ำชุบผิว <i>→</i> กรรไกรตัดแบ่ง <i>→</i> แท่นพักเย็น <i>→</i> มัดเหล็กเส้น</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,70vh,740px);background:#b9c3cb;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(16,14,13,.84);border:1px solid #4a4238;white-space:nowrap;color:#f2eee8}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#a69c90}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(16,14,13,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(16,14,13,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">โรงรีดเหล็กเส้น DB12</b><span id="hSub">กด "ติดตามแท่งเหล็ก" เพื่อดูแท่งเหล็กกลายเป็นเหล็กเส้น</span></div>
+    <div class="cnt">แท่งเหล็กรีดแล้ว <b id="cBil">0</b> แท่ง<br>เหล็กเส้นบนแท่นพัก <b id="cBed">0</b> · มัดเสร็จ <b id="cBun">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#1d0a00;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามแท่งเหล็ก</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ผนังเตาโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#2a2521;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:700px){.sg .n{writing-mode:vertical-rl;height:9em}}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--ln);font-size:15px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mu);font-weight:500;font-size:13px}
+td .bz{display:inline-block;height:10px;background:var(--acc);border-radius:2px;vertical-align:middle;margin-left:8px}
+tr.on td{background:#2e1a10}
+tr.on td:first-child{box-shadow:inset 3px 0 var(--acc)}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของแท่งเหล็ก</h2>
+  <p class="sub">กดติดตามแท่งเหล็ก แถบนี้จะเดินตามตั้งแต่ในเตาอุ่นจนเป็นมัดเหล็กเส้น</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ขนาดและความเร็วในแต่ละแท่นรีด</h2>
+  <p class="sub">ปริมาณเหล็กที่ไหลผ่านทุกแท่นต้องเท่ากัน เมื่อหน้าตัดเล็กลง เหล็กจึงต้องวิ่งเร็วขึ้น แท่งเหล็กยาว 12 ม. กลายเป็นเหล็กเส้นยาวกว่า 1.5 กม.</p>
+  <div class="scroll"><table><thead><tr><th>แท่น</th><th>ชนิด</th><th>ขนาดหลังรีด (มม.)</th><th>ความเร็ว (ม./วินาที)</th></tr></thead><tbody id="stab"></tbody></table></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างโดยประมาณ ในโมเดลย่อความยาวและความเร็วให้ดูได้ แท่งเหล็กหนึ่งแท่งในโมเดลรีดเป็นเหล็กเส้น 2 ท่อน</p>
+</section>
+<section class="sec wrap">
+  <h2>หลักการสำคัญ</h2>
+  <p class="sub">เหล็กเส้นข้ออ้อยรีดร้อนจากแท่งเหล็กสี่เหลี่ยม แล้วชุบผิวด้วยน้ำเพื่อเพิ่มความแข็งแรง</p>
+  <div class="st">
+    <div style="--c:#ff6a1a"><h3>สลับแนวนอนกับแนวตั้ง</h3><p>แท่นรีดแนวนอนบีบเหล็กจากบนล่าง แท่นถัดไปเป็นแนวตั้งบีบจากซ้ายขวา จึงไม่ต้องบิดเหล็ก ร่องลูกรีดเปลี่ยนรูปจากสี่เหลี่ยม เป็นวงรี แล้วเป็นวงกลม</p></div>
+    <div style="--c:#4aa8e0"><h3>ชุบผิว (Quench &amp; self-temper)</h3><p>น้ำแรงดันสูงทำให้ผิวเหล็กเย็นลงทันทีจนแข็ง ส่วนแกนกลางยังร้อน ความร้อนจากแกนไหลออกมาอบผิวให้เหนียว ได้เหล็กแข็งแรงสูงโดยไม่ต้องเติมโลหะผสมมาก</p></div>
+    <div style="--c:#f2b600"><h3>กรรไกรบิน</h3><p>เหล็กวิ่งเร็วมาก จึงต้องตัดขณะวิ่ง ใบมีดหมุนเร็วเท่ากับเหล็ก ตัดหัวท้ายที่ไม่สม่ำเสมอทิ้ง และตัดแบ่งความยาวลงแท่นพักเย็น</p></div>
+    <div style="--c:#a69c90"><h3>ข้ออ้อย</h3><p>ลูกรีดแท่นสุดท้ายแกะร่องเป็นบั้ง ทำให้เหล็กเส้นมีบั้งยึดเกาะคอนกรีต พร้อมตัวอักษรบอกผู้ผลิตและชั้นคุณภาพ</p></div>
+  </div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+/* ---------- line data ---------- */
+const S=[-26,-23,-20,-17,-11,-8.5,-6,-3.5,2.5,4.5,6.5,8.5];
+const R=[.26,.22,.19,.165,.14,.12,.105,.09,.078,.068,.06,.052];
+const DMM=[128,108,92,78,64,52,42,34,26,20,15,12];
+const R0=.3,V0=.5,XS=-30.5,BL=3,XSH=19.5,XEND=39.5,PB=20,PY=1.0;
+const VZ=R.map(r=>V0*Math.pow(R0/r,1.4));const VF=VZ[VZ.length-1];const LF=BL*VF/V0;const PCS=[[0,18],[18,LF-18]];
+$('stab').innerHTML=S.map((x,i)=>{const d=DMM[i];const v=(.1*150*150/(Math.PI/4*d*d)).toFixed(i<4?2:1);return `<tr id="tr${i}"><td><b>${i+1}</b></td><td>${i%2?'แนวตั้ง':'แนวนอน'}</td><td>${d}<span class="bz" style="width:${(d/128*90).toFixed(0)}px"></span></td><td>${v}</td></tr>`}).join('');
+// time-to-position
+const BP=[XS,...S,XEND+200];const VS=[V0,...VZ];const TB=[0];for(let i=0;i<BP.length-1;i++)TB.push(TB[i]+(BP[i+1]-BP[i])/VS[i]);
+function Xof(t){if(t<0)return XS+V0*t;for(let i=0;i<BP.length-1;i++)if(t<TB[i+1])return BP[i]+(t-TB[i])*VS[i];return BP[BP.length-1]}
+function tOf(x){if(x<XS)return (x-XS)/V0;for(let i=0;i<BP.length-1;i++)if(x<BP[i+1])return TB[i]+(x-BP[i])/VS[i];return TB[TB.length-1]}
+const T0=k=>k*PB;
+const ST=[['เตาอุ่น','#ff6a1a'],['พ่นน้ำขจัดสะเก็ด','#4aa8e0'],['แท่นรีดหยาบ','#e2543a'],['แท่นรีดกลาง','#e2543a'],['แท่นรีดละเอียด','#e2543a'],['อ่างน้ำชุบผิว','#4aa8e0'],['กรรไกรตัดแบ่ง','#f2b600'],['แท่นพักเย็น','#a69c90'],['มัดเหล็กเส้น','#7cdc90']];
+const STW=[6,1,3,3,3,1,1.5,4,2];
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${STW[i]};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+const FIGS=[['ft','อุณหภูมิเตาอุ่น','°C'],['vf','ความเร็วเหล็กออกแท่นสุดท้าย','ม./วินาที'],['tph','กำลังผลิต','ตัน/ชม.'],['bl','แท่งเหล็กเข้า','150×150 มม.'],['ys','กำลังรับแรงดึง (คราก)','MPa'],['qt','อุณหภูมิผิวหลังชุบ','°C']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c3cb);scene.fog=new THREE.Fog(0xb9c3cb,70,170);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=2;controls.maxDistance=120;
+scene.add(new THREE.HemisphereLight(0xf0f2f4,0x4a4640,.72));
+const sun=new THREE.DirectionalLight(0xfff4e2,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-44,right:44,top:22,bottom:-22,near:1,far:110});sun.target.position.set(2,0,0);scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const mat={floor:M(0x8a8e90,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ stand:M(0x2f5a8a,{roughness:.5,metalness:.3}),motor:M(0x3a7a4a,{roughness:.5}),roll:M(0x6a7076,{metalness:.8,roughness:.3}),furn:M(0x5a5e62,{roughness:.6,metalness:.4}),refr:M(0x8a5a40,{roughness:.9}),
+ glow:M(0x401000,{emissive:0xff5a10,emissiveIntensity:1.1}),table:M(0x5a6068,{metalness:.5,roughness:.5}),water:M(0x3d8fd0,{roughness:.4})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const fl=add(new THREE.PlaneGeometry(300,300),M(0x7a7e80,{roughness:1}),0,0,0);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+B(92,.04,36,mat.floor,2,.02,0).castShadow=false;
+/* ---------- furnace ---------- */
+const FX0=-34.5,FX1=-29.5,FZ0=-11,FZ1=-1.6,FCX=(FX0+FX1)/2;
+B(FX1-FX0+.6,.6,FZ1-FZ0,mat.furn,FCX,.3,(FZ0+FZ1)/2);B(FX1-FX0+.6,.4,FZ1-FZ0,mat.furn,FCX,3.3,(FZ0+FZ1)/2);
+B(.3,2.4,FZ1-FZ0,mat.furn,FX0-.15,1.8,(FZ0+FZ1)/2);B(.3,2.4,FZ1-FZ0,CM(0x5a5e62,{metalness:.4}),FX1+.15,1.8,(FZ0+FZ1)/2);
+B(FX1-FX0+.6,2.4,.3,mat.furn,FCX,1.8,FZ0);B(FX1-FX0+.6,1.2,.3,mat.furn,FCX,2.4,FZ1);
+B(FX1-FX0,.04,FZ1-FZ0-.4,M(0x5a1a08,{emissive:0xff4a10,emissiveIntensity:.5}),FCX,.62,(FZ0+FZ1)/2);
+for(let z=FZ0+1;z<FZ1;z+=1.6)for(const x of [FX0-.32,FX1+.32])add(new THREE.CylinderGeometry(.18,.18,.4,12),mat.glow,x,2.4,z).rotation.z=Math.PI/2;
+Cy(.6,.6,6,mat.steel,'y',FCX-1.5,6.5,FZ0+1.2,scene,18);
+for(let k=0;k<3;k++)for(const x of [-.8,0,.8])B(.3,.08,.3,mat.steel,FCX+x,.66,FZ0+1+k*3);
+const walk=B(FX1-FX0-1,.12,FZ1-FZ0-1,M(0x3a3e42,{metalness:.5}),FCX,.7,(FZ0+FZ1)/2);
+// charging table + billet yard
+B(4,.8,2,mat.table,FCX,.4,FZ0-1.6);for(let l=0;l<4;l++)for(let k=0;k<6;k++)B(3,.3,.3,M(0x5a5652,{metalness:.4,roughness:.8}),FCX-7+((k*.35)),.15+l*.31,FZ0-1.6+(l%2?.1:0)).visible=true;
+for(let l=0;l<3;l++)for(let k=0;k<7;k++)B(3,.3,.3,M(0x5a5652,{metalness:.4,roughness:.8}),FCX-7,.15+l*.31,FZ0-3.2+k*.33);
+const pusher=B(.5,.5,.6,mat.yellow,FCX,.95,-1.2);
+/* ---------- roller tables ---------- */
+const rollers=[];
+function table(x0,x1,w=1){B(x1-x0,.5,w,mat.table,(x0+x1)/2,.45,0);for(let x=x0+.3;x<x1;x+=.6)rollers.push(Cy(.12,.12,w*.9,mat.steel,'z',x,PY-.38+.06,0,scene,10))}
+table(-34,-27.5,1.2);
+/* descaler */
+const XD=-28.2;B(1.2,1.6,1.4,CM(0x5a6a7a,{metalness:.4}),XD,1.2,0);for(const y of [1.6,.5])Cy(.06,.06,1.3,mat.water,'z',XD,y,0,scene,8);B(.8,.8,.8,mat.water,XD,.4,-1.4);
+/* ---------- stands ---------- */
+const standRolls=[];
+S.forEach((x,i)=>{const vert=i%2===1;const rr=lerp(.55,.32,i/11),rb=R[i];const g=new THREE.Group();g.position.set(x,0,0);scene.add(g);
+ B(1.3,.4,2.4,mat.stand,0,.2,0,g);
+ if(!vert){for(const s of [-1,1])B(.9,2.8,.35,mat.stand,0,1.6,s*1,g);B(.9,.4,2.4,mat.stand,0,3.2,0,g);Cy(.08,.08,.5,mat.steel,'y',0,3.6,0,g,8);
+  const r1=Cy(rr,rr,1.5,mat.roll,'z',0,PY+rr+rb*.6,0,g,24),r2=Cy(rr,rr,1.5,mat.roll,'z',0,PY-rr-rb*.6,0,g,24);
+  for(const y of [PY+rr+rb*.6,PY-rr-rb*.6])Cy(.08,.08,1.6,mat.steel,'z',0,y,-1.7,g,8);B(.8,1.4,.8,mat.dark,0,1.1,-2.8,g);Cy(.42,.42,1.4,mat.motor,'z',0,1.1,-3.9,g,18);standRolls.push({rolls:[r1,r2],ax:'z',rr,v:VZ[i]})}
+ else{for(const s of [-1,1])B(.9,.4,2.4,mat.stand,0,s>0?2.4:.55,0,g);for(const s of [-1,1])B(.9,2.2,.35,mat.stand,0,1.5,s*1.05,g);
+  const r1=Cy(rr,rr,1.4,mat.roll,'y',0,PY,rr+rb*.6,g,24),r2=Cy(rr,rr,1.4,mat.roll,'y',0,PY,-rr-rb*.6,g,24);
+  for(const z of [rr+rb*.6,-rr-rb*.6])Cy(.08,.08,1.2,mat.steel,'y',0,3.2,z,g,8);B(.9,.8,.9,mat.dark,0,4.1,0,g);Cy(.42,.42,1.3,mat.motor,'y',0,5.15,0,g,18);standRolls.push({rolls:[r1,r2],ax:'y',rr,v:VZ[i]})}
+ if(i<S.length-1)table(x+.7,S[i+1]-.7,.7)});
+/* flying shears */
+function shear(x){const g=new THREE.Group();g.position.set(x,0,0);scene.add(g);B(1.4,2.6,1.8,CM(0x3a4048,{metalness:.4}),0,1.3,0,g);const drums=[];for(const s of [-1,1]){const d=new THREE.Group();d.position.set(0,PY+s*.45,0);g.add(d);Cy(.32,.32,1.2,mat.steel,'z',0,0,0,d,16);B(.08,.18,1.2,M(0xd8a020,{metalness:.6}),0,-s*.36,0,d);drums.push(d)}
+ B(1,1,1,mat.motor,0,1.2,-1.6,g);return drums}
+const XCS=-14.5;const cropDr=shear(XCS);const divDr=shear(XSH);
+table(-16.7,-12,.7);table(9.2,XSH-.8,.7);table(XSH+.8,XEND+.6,.9);
+/* quench box */
+const XQ0=11,XQ1=17;B(XQ1-XQ0,1.3,1.4,CM(0x4a8ac0,{metalness:.3}),(XQ0+XQ1)/2,1.15,0);for(let x=XQ0+.5;x<XQ1;x+=1)Cy(.12,.12,1.6,mat.water,'z',x,1.85,0,scene,8);B(1.4,1.2,1,mat.water,(XQ0+XQ1)/2,.6,-1.6);
+/* cooling bed */
+const BZ0=1.2,BP_=.9,NB=10,BX0=21,BX1=XEND+.5;
+for(let k=0;k<=NB;k++)B(BX1-BX0,.1,.12,M(0x6a7078,{metalness:.5}),(BX0+BX1)/2,PY-.12,BZ0+k*BP_);
+const rakes=[];for(let x=BX0+1;x<BX1;x+=2.2){B(.2,PY-.15,(NB+1)*BP_,mat.table,x,(PY-.15)/2,BZ0+NB*BP_/2);const r=B(.12,.25,(NB+1)*BP_,mat.dark,x+.25,PY-.1,BZ0+NB*BP_/2);rakes.push(r)}
+// bundling
+const BUX=30.5,BUZ=BZ0+NB*BP_+2.4;table(BX0,44,1.2);for(const r of rollers.slice(-40)){}
+const bundleTable=B(BX1-BX0+3,.5,1.4,mat.table,(BX0+44)/2,.45,BUZ);bundleTable.visible=true;
+const tier=new THREE.Group();tier.position.set(BUX,0,BUZ);scene.add(tier);B(1.6,3,.5,mat.stand,0,1.5,-1.3,tier);B(1.6,.5,2.6,mat.stand,0,2.85,0,tier);add(new THREE.TorusGeometry(.9,.08,8,28),mat.yellow,0,1.2,0,tier).rotation.y=Math.PI/2;
+/* ---------- instanced bars ---------- */
+const NBAR=120;const bars=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,10),new THREE.MeshBasicMaterial({color:0xffffff}),NBAR);bars.frustumCulled=false;scene.add(bars);bars.setColorAt(0,new THREE.Color());
+const NBIL=16;const billetsHot=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),NBIL);billetsHot.frustumCulled=false;scene.add(billetsHot);billetsHot.setColorAt(0,new THREE.Color());
+const NROD=120;const rods=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.5,roughness:.5}),NROD);rods.frustumCulled=false;rods.castShadow=true;scene.add(rods);rods.setColorAt(0,new THREE.Color());
+const NTIE=40;const ties=new THREE.InstancedMesh(new THREE.TorusGeometry(.22,.025,6,16),mat.steel,NTIE);ties.frustumCulled=false;scene.add(ties);
+const NP=900;const parts=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}),NP);parts.frustumCulled=false;scene.add(parts);parts.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0);
+const HOT=new THREE.Color(0xffb050),HOT2=new THREE.Color(0xff8a2a),DULL=new THREE.Color(0xc0401a),COLD=new THREE.Color(0x4a3428),QD=new THREE.Color(0x6a2a14);
+/* ---------- schedules ---------- */
+const tStop=j=>PCS[j][0]/VF+tOf(XEND);
+const tKick=(k,j)=>T0(k)+tStop(j)+1.0;
+const STEP=2.5;
+const bedSteps=(t,tk)=>{const a=Math.ceil(tk/STEP)*STEP;if(t<a)return 0;const n=Math.floor((t-a)/STEP)+1;const f=clamp((t-a-(n-1)*STEP)/.8,0,1);return n-1+f};
+const tArriveBundle=(k,j)=>Math.ceil(tKick(k,j)/STEP)*STEP+(NB+1)*STEP;
+const BS=6;
+const barN=(k,j)=>2*k+j;
+function billetFurnace(k,T,o){const t0=T0(k),ent=t0-4-160;if(T<ent-6||T>t0)return null;
+ if(T<ent){o.set(FCX,1.0,FZ0-1.6);return {heat:0}}
+ if(T<t0-4){const e=T-ent,slot=Math.min(7,Math.floor(e/20)),f=clamp((e-slot*20)/2,0,1);const z=lerp(FZ0+.8+Math.max(0,slot-1+(slot?0:0))*1.07,FZ0+.8+slot*1.07,slot?E(f):1);o.set(FCX,.95+(slot&&f<1?Math.sin(f*Math.PI)*.15:0),slot?z:lerp(FZ0-1.6,FZ0+.8,E(f)));return {heat:clamp(e/150,0,1)}}
+ const f=E((T-(t0-4))/2);o.set(FCX,lerp(.95,PY,f),lerp(FZ1-.8,0,f));return {heat:1}}
+/* ---------- labels ---------- */
+const LB=[['เตาอุ่นแบบคานเดิน',[FCX,4.2,(FZ0+FZ1)/2]],['กองแท่งเหล็ก',[FCX-7,1.6,FZ0-2.4]],['พ่นน้ำขจัดสะเก็ด',[XD,2.4,0]],['แท่นรีดหยาบ',[(S[0]+S[3])/2,4.4,0]],['กรรไกรตัดหัวท้าย',[XCS,3,0]],['แท่นรีดกลาง',[(S[4]+S[7])/2,4.4,0]],['แท่นรีดละเอียด',[(S[8]+S[11])/2,4.4,0]],['อ่างน้ำชุบผิว',[(XQ0+XQ1)/2,2.3,0]],['กรรไกรตัดแบ่ง',[XSH,3,0]],['แท่นพักเย็น',[30,1.8,BZ0+5]],['มัดเหล็กเส้น',[BUX,3.6,BUZ]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const stLab={0:[0],1:[2],2:[3,4],3:[5],4:[6],5:[7],6:[8],7:[9],8:[10]};
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?stLab[follow.stage]||[]:[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,3,6,9,10].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.55,.045,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ---------- zones ---------- */
+const ZN=[[XS-BL-.1,S[0],R0,'box']];for(let i=0;i<S.length;i++){const a=S[i],b=i<S.length-1?S[i+1]:XSH;if(i<S.length-1)ZN.push([a,b,R[i]]);else{ZN.push([a,XQ0,R[i],'h'],[XQ0,XQ1,R[i],'q'],[XQ1,XSH,R[i],'d'])}}
+const zoneCol=(z,x)=>{if(z[3]==='q')return QD;if(z[3]==='d')return DULL;const f=clamp((x-XS)/(XQ0-XS),0,1);return tc.copy(HOT2).lerp(HOT,f).clone()};
+/* ---------- update ---------- */
+let st={T:200,speed:1,paused:false,lab:true,cut:true};
+function update(T){
+ let bi=0,ri=0,ti=0,bl=0;
+ const putBar=(x0,x1,r,col,z=0,y=PY)=>{if(x1-x0<.01||bi>=NBAR)return;dm.position.set((x0+x1)/2,y,z);dm.rotation.set(0,0,Math.PI/2);dm.scale.set(r,x1-x0,r);dm.updateMatrix();bars.setMatrixAt(bi,dm.matrix);bars.setColorAt(bi,col);bi++};
+ const putRod=(x0,x1,r,col,z,y)=>{if(ri>=NROD)return;dm.position.set((x0+x1)/2,y,z);dm.rotation.set(0,0,Math.PI/2);dm.scale.set(r,x1-x0,r);dm.updateMatrix();rods.setMatrixAt(ri,dm.matrix);rods.setColorAt(ri,col);ri++};
+ const kNow=Math.floor(T/PB);
+ // billets (furnace / table)
+ for(let k=kNow;k<=kNow+9;k++){const s=billetFurnace(k,T,tv);if(!s||bl>=NBIL)continue;dm.position.copy(tv);dm.rotation.set(0,0,0);dm.scale.set(BL,.6,.6);dm.updateMatrix();billetsHot.setMatrixAt(bl,dm.matrix);
+  billetsHot.setColorAt(bl,tc.setHex(0x4a4642).lerp(new THREE.Color(0xff9a3a),s.heat));bl++}
+ for(;bl<NBIL;bl++)billetsHot.setMatrixAt(bl,Z0);billetsHot.instanceMatrix.needsUpdate=true;billetsHot.instanceColor.needsUpdate=true;
+ // rolling bars
+ let cropCut=0,divCut=0;let anyQ=0,anyD=0;const speedAt=[];
+ for(let k=kNow-3;k<=kNow;k++){if(k<0)continue;const t=T-T0(k);if(t<0)continue;const xh=Xof(t),xt=Xof(t-BL/V0);
+  for(const z of ZN){const a=Math.max(z[0],xt),b=Math.min(z[1],xh);if(b<=a)continue;if(z[3]==='box'){if(bl<NBIL){}putBar(a,b,R0,HOT2)}else putBar(a,b,z[2],zoneCol(z,(a+b)/2));if(z[3]==='q')anyQ=1}
+  if(xh>XD-.6&&xt<XD+.6)anyD=1;
+  if(Math.abs(xh-XCS)<.5||Math.abs(xt-XCS)<.5)cropCut=1;
+  PCS.forEach((pc,j)=>{const [m,len]=pc;const ts=T0(k)+tStop(j);const tk=tKick(k,j);
+   if(T<tk){const h=T<ts?Xof(T-T0(k)-m/VF):XEND;const a=Math.max(XSH,h-len);if(h>XSH)putBar(a,Math.min(h,XEND),R[11],DULL)}});
+  const tcut=T0(k)+18/VF+tOf(XSH);if(T>tcut&&T<tcut+.35)divCut=1}
+ cropDr.forEach((d,i)=>d.rotation.z=(i?1:-1)*(cropCut?T*20:0));divDr.forEach((d,i)=>d.rotation.z=(i?1:-1)*(divCut?T*30:Math.PI*.0));
+ for(;bi<NBAR;bi++)bars.setMatrixAt(bi,Z0);bars.instanceMatrix.needsUpdate=true;bars.instanceColor.needsUpdate=true;
+ // bed rods + bundles
+ let onBed=0;const bundleRods={};
+ for(let k=kNow-12;k<=kNow;k++){if(k<0)continue;PCS.forEach((pc,j)=>{const tk=tKick(k,j);if(T<tk)return;const len=pc[1];const ta=tArriveBundle(k,j);const age=T-tk;
+  const col=new THREE.Color().copy(DULL).lerp(COLD,clamp(age/22,0,1));
+  if(T<ta){let z;if(age<.8)z=lerp(0,BZ0,E(age/.8));else z=BZ0+BP_*Math.min(NB,bedSteps(T,tk));const y=z>BZ0+NB*BP_-.01&&T>ta-STEP?lerp(PY,PY,0):PY;
+   if(T>ta-1.2){const f=E((T-(ta-1.2))/1.2);z=lerp(BZ0+NB*BP_,BUZ,f)}putRod(XEND-len,XEND,R[11]*1.1,col,z,PY-.02);onBed++}
+  else{const n=barN(k,j),b=Math.floor(n/BS);(bundleRods[b]=bundleRods[b]||[]).push({n,len,ta})}})}
+ // bundles
+ let bundlesDone=0;
+ for(const b in bundleRods){const list=bundleRods[b];const full=list.length>=BS;const tFull=Math.max(...list.map(l=>l.ta));const dt=T-tFull;
+  let ox=0,vis=true;if(full&&dt>4){ox=(dt-4)*1.5;if(ox>14)vis=false}if(!vis)continue;
+  list.forEach((l,i)=>{const a=i*Math.PI*2/6;const rr=i===0?0:.14;const px=XEND-l.len/2+ox,pz=BUZ+Math.cos(a)*rr*(i?1:0),py=PY+.1+Math.sin(a)*rr*(i?1:0);putRod(XEND-l.len+ox,XEND+ox,R[11]*1.25,COLD,pz,py+.05)});
+  if(full&&dt>.5){const nt=Math.min(4,Math.floor((dt-.5)/.8)+1);for(let q=0;q<nt&&ti<NTIE;q++){dm.position.set(XEND-15.5+q*4.5+ox,PY+.1,BUZ);dm.rotation.set(0,Math.PI/2,0);dm.scale.setScalar(1);dm.updateMatrix();ties.setMatrixAt(ti++,dm.matrix)}}}
+ for(;ri<NROD;ri++)rods.setMatrixAt(ri,Z0);rods.instanceMatrix.needsUpdate=true;rods.instanceColor.needsUpdate=true;
+ for(;ti<NTIE;ti++)ties.setMatrixAt(ti,Z0);ties.instanceMatrix.needsUpdate=true;
+ // rakes
+ const sp=(T%STEP)/STEP;rakes.forEach(r=>{r.position.y=PY-.1+(sp<.32?Math.sin(sp/.32*Math.PI)*.15:0);r.position.z=BZ0+NB*BP_/2+(sp<.32?Math.sin(sp/.32*Math.PI/2)*BP_*.5:0)});
+ // rolls & rollers
+ standRolls.forEach((s,i)=>{const w=s.v/s.rr*.6;if(s.ax==='z'){s.rolls[0].rotation.y=T*w;s.rolls[1].rotation.y=-T*w}else{s.rolls[0].rotation.y=T*w;s.rolls[1].rotation.y=-T*w}});
+ rollers.forEach((r,i)=>r.rotation.y=T*6);
+ // walking beam & pusher
+ {const e=T%20;walk.position.y=.7+(e<2?Math.sin(e/2*Math.PI)*.15:0);const t0n=Math.ceil(T/PB)*PB;const dd=t0n-T;pusher.position.z=dd<4&&dd>2?lerp(-1.2,-.2,E((4-dd)/2)):-1.2}
+ // particles
+ let n=0;const PP=(x,y,z,c,s=1)=>{if(n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();parts.setMatrixAt(n,dm.matrix);parts.setColorAt(n,tc.setHex(c));n++};
+ const dI=anyD?40:10;for(let j=0;j<dI;j++){const f=(T*1.8+j/dI)%1;const s=j%2?1:-1;PP(XD+(hsh(j)-.5)*.8,PY+s*(.55-f*.5),(hsh(j*3)-.5)*1,0x9ad4f0,.9);if(anyD)PP(XD+(hsh(j*7)-.5),PY+.6+f*2.2,(hsh(j*5)-.5)*1.2,0xe8ecf0,1+f*2)}
+ for(let j=0;j<(anyQ?60:20);j++){const f=(T*1.2+j/60)%1;PP(lerp(XQ0,XQ1,hsh(j)),1.9+f*(anyQ?3:1.2),(hsh(j*3)-.5)*1.2,0xe8ecf0,1+f*(anyQ?3:1))}
+ S.forEach((x,i)=>{for(let j=0;j<3;j++){const f=(T*2+j/3+i*.1)%1;PP(x+.3,PY+.6-f*.6,(hsh(j+i)-.5)*.8,0x9ad4f0,.6)}});
+ for(let j=0;j<18;j++){const f=(T*.3+j/18)%1;PP(FCX-1.5+(hsh(j)-.5)*.5,9.6+f*3,FZ0+1.2+(hsh(j*3)-.5)*.5,0xb8bcc0,1.4+f*3)}
+ for(;n<NP;n++)parts.setMatrixAt(n,Z0);parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true;
+ st.onBed=onBed;
+ // follow
+ if(follow){const k=follow.k,t=T-T0(k);follow.t=t;
+  if(t<-4){const s=billetFurnace(k,T,tv);if(s){fMark.visible=true;fMark.position.copy(tv).setY(tv.y+.75);follow.stage=0}else{fMark.visible=false;follow.stage=0}}
+  else if(t<0){billetFurnace(k,T,tv);fMark.visible=true;fMark.position.copy(tv).setY(tv.y+.75);follow.stage=0}
+  else{const ts=T0(k)+tStop(0),tk=tKick(k,0),ta=tArriveBundle(k,0);
+   if(T<ts){const xh=Xof(t);fMark.position.set(Math.min(xh,XEND),PY+.75,0);fMark.visible=true;follow.stage=xh<S[0]-.5?1:xh<S[3]+1?2:xh<S[7]+1?3:xh<S[11]+1?4:xh<XQ1+.5?5:6}
+   else if(T<tk){fMark.position.set(XEND-9,PY+.6,0);follow.stage=6}
+   else if(T<ta){const z=T-tk<.8?lerp(0,BZ0,E((T-tk)/.8)):T>ta-1.2?lerp(BZ0+NB*BP_,BUZ,E((T-(ta-1.2))/1.2)):BZ0+BP_*Math.min(NB,bedSteps(T,tk));fMark.position.set(XEND-9,PY+.6,z);follow.stage=7}
+   else{const n=barN(k,0),b=Math.floor(n/BS);const lastT=Math.max(...[0,1,2,3,4,5].map(q=>{const nn=b*BS+q;return tArriveBundle(Math.floor(nn/2),nn%2)}));const dt=T-lastT;const ox=dt>4?(dt-4)*1.5:0;
+    if(ox>14){follow.done=true;fMark.visible=false}else{fMark.position.set(XEND-9+ox,PY+.7,BUZ);follow.stage=8}}}}
+}
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งโรงรีด',[-10,36,40],[2,1,2]],['เตาอุ่น',[-24,9,-4],[-32,1.5,-6]],['แท่นรีดหยาบ',[-19,5,8],[-22,1.4,0]],['แท่นรีดละเอียด + ชุบผิว',[8,5,9],[8.5,1.3,0]],['แท่นพักเย็น',[22,11,18],[30,1,6]],['มัดเหล็กเส้น',[34,6,20],[32,1,13]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-6,56,46];t=[2,1,2];f=1.4}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+/* ---------- controls ---------- */
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});S.forEach((s,i)=>$('tr'+i).classList.remove('on'))}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}const k=Math.floor(st.T/PB)+2;follow={k,stage:0,t:-99};tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ const a=camera.aspect<.8?1.5:1;billetFurnace(k,st.T,tv);controls.target.copy(tv.lengthSq()?tv:V(FCX,1,-3));fOff.set(6*a,7*a,10*a);camera.position.copy(controls.target).add(fOff)});
+/* ---------- readouts ---------- */
+const HS2=['แท่งเหล็กเดินบนคานเดินในเตา ค่อย ๆ ร้อนถึง 1,150 °C','น้ำแรงดันสูงพ่นสะเก็ดออกไซด์ออกจากผิว','แท่นรีด 4 แท่นแรกบีบหน้าตัดลงเกือบครึ่ง','เหล็กยาวขึ้นและวิ่งเร็วขึ้นทุกแท่น','แท่นสุดท้ายรีดเป็นเหล็กเส้นข้ออ้อย 12 มม.','น้ำชุบผิวให้แข็ง แกนกลางที่ยังร้อนอบผิวให้เหนียว','กรรไกรบินตัดแบ่งความยาวขณะวิ่ง แล้วเบรกหยุดที่ปลายราง','แท่นพักเดินขั้นบันไดพาเหล็กเส้นให้เย็นลงอย่างสม่ำเสมอ','รวม 6 เส้นเป็นมัด ผูกลวดแล้วส่งออก'];
+function readouts(){const T=st.T;$('cBil').textContent=Math.max(0,Math.floor((T-BL/V0)/PB)+1);$('cBed').textContent=st.onBed||0;
+ let nb=0;for(let b=0;b<9999;b++){const n=b*BS+BS-1;const t=tArriveBundle(Math.floor(n/2),n%2)+4;if(t<T)nb++;else break}$('cBun').textContent=nb;
+ const f={ft:Math.round(1150+Math.sin(T*.2)*6),vf:(.1*150*150/(Math.PI/4*144)).toFixed(1),tph:Math.round(105+Math.sin(T*.1)*3),bl:'12 ม.',ys:'≥ 400',qt:Math.round(620+Math.sin(T*.3)*15)};for(const x in f)$('f_'+x).textContent=f[x];
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const w=follow.done||i<s?100:i===s?55:0;$('sf'+i).style.width=w+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  let si=-1;if(follow.t>0&&s>=2&&s<=4){const xh=Xof(follow.t);for(let i=0;i<S.length;i++)if(xh>S[i]-.2)si=i}S.forEach((x,i)=>$('tr'+i).classList.toggle('on',i===si));
+  $('hTitle').textContent=follow.done?'มัดเหล็กเส้นส่งออกแล้ว':ST[s][0];$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS2[s]}
+ else{$('hTitle').textContent='โรงรีดเหล็กเส้น DB12';$('hSub').textContent='กด "ติดตามแท่งเหล็ก" เพื่อดูแท่งเหล็กกลายเป็นเหล็กเส้น'}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.12);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:200;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

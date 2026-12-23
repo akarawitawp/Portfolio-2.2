@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ไลน์หล่อโลหะแรงดันสูง (Die casting) 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของไลน์หล่ออะลูมิเนียมแรงดันสูง เตาหลอมทรงหอคอย กระเช้ายกแท่งอะลูมิเนียม รางน้ำโลหะ เตาพัก หุ่นยนต์ตักน้ำโลหะ หุ่นยนต์พ่นสารกันติด เครื่องหล่อแบบห้องเย็น กลไกข้อเหวี่ยงปิดแม่พิมพ์ กระบอกฉีด หุ่นยนต์หยิบชิ้นงานจุ่มน้ำ เครื่องตัดครีบ เศษกลับไปหลอม X-ray ตรวจโพรงอากาศ ลงกล่อง (high pressure die casting, HPDC cell simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100e0c;--pan:#1b1815;--ln:#332d27;--ink:#f2eee8;--mu:#a69c90;--acc:#ff7a1a;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>ไลน์หล่อโลหะแรงดันสูง (Die casting)</h1>
+  <p>แท่งอะลูมิเนียม <i>→</i> เตาหลอม <i>→</i> เตาพัก <i>→</i> หุ่นยนต์ตักเท <i>→</i> ฉีดเข้าแม่พิมพ์ <i>→</i> เปิดแม่พิมพ์ ดันชิ้นงาน <i>→</i> หุ่นยนต์หยิบ จุ่มน้ำ <i>→</i> ตัดครีบ (เศษกลับไปหลอม) <i>→</i> X-ray <i>→</i> ลงกล่อง</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c4ccd2;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(16,14,12,.84);border:1px solid #4a4238;white-space:nowrap;color:#f2eee8}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#a69c90}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(16,14,12,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(16,14,12,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">เซลล์หล่อแรงดันสูง</b><span id="hSub">กด "ติดตามชิ้นงาน" เพื่อดูน้ำโลหะกลายเป็นชิ้นงาน</span></div>
+    <div class="cnt">ชิ้นงานลงกล่อง <b id="cPart">0</b> · X-ray ผ่าน <b id="cX">0</b><br>เศษกลับหลอม <b id="cScrap">0</b> กก. · กล่อง <b id="cBox">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#1d0d00;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามชิ้นงาน</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ฝาโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.cyc{position:relative;display:flex;height:46px;border-radius:6px;overflow:hidden;border:1px solid var(--ln)}
+.cyc div{flex:var(--w) 1 0;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:12px;color:#111;text-align:center;line-height:1.1;padding:0 2px;border-right:1px solid rgba(0,0,0,.25)}
+.cyc div.on{outline:3px solid #fff;outline-offset:-3px;font-weight:700}
+#cur{position:absolute;top:0;bottom:0;width:3px;background:#fff;left:0;box-shadow:0 0 6px #000}
+.cycn{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-top:6px;font-variant-numeric:tabular-nums}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#2a251f;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:700px){.sg .n{writing-mode:vertical-rl;height:9em}.cyc div{font-size:0}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>รอบการหล่อ 1 ช็อต</h2>
+  <p class="sub">เส้นสีขาวคือจังหวะปัจจุบันของเครื่องหล่อ (1 รอบ = 12 วินาทีในโมเดล ของจริงราว 60–90 วินาที)</p>
+  <div class="cyc" id="cyc"><span id="cur"></span></div>
+  <div class="cycn"><span>0 วินาที</span><span id="cycT">0.0 วินาที</span><span>12 วินาที</span></div>
+</section>
+<section class="sec wrap">
+  <h2>เส้นทางของชิ้นงาน</h2>
+  <p class="sub">กดติดตามชิ้นงาน แถบนี้จะเดินตาม ตั้งแต่ยังเป็นน้ำโลหะในเตาพักจนลงกล่อง</p>
+  <div class="trk" id="trk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ชิ้นงานสมมติคือฝาครอบเกียร์อะลูมิเนียม ADC12</p>
+</section>
+<section class="sec wrap">
+  <h2>หลักการสำคัญ</h2>
+  <p class="sub">ต่างจากการหล่อทรายตรงที่ใช้แม่พิมพ์เหล็กถาวร และอัดน้ำโลหะเข้าด้วยแรงดันสูงมากในเวลาเสี้ยววินาที</p>
+  <div class="st">
+    <div style="--c:#ff7a1a"><h3>ห้องเย็น (Cold chamber)</h3><p>ตักน้ำอะลูมิเนียมเทใส่กระบอกฉีดทีละช็อต แล้วลูกสูบดันเข้าแม่พิมพ์ภายใน ~0.05 วินาที ใช้กับอะลูมิเนียมเพราะจะกัดกร่อนชุดฉีดถ้าแช่อยู่ในน้ำโลหะตลอด</p></div>
+    <div style="--c:#2a8fb0"><h3>แรงปิดแม่พิมพ์</h3><p>แรงดันในแม่พิมพ์สูงมาก ต้องใช้กลไกข้อเหวี่ยง (toggle) และเสาค้ำ 4 ต้นล็อกแม่พิมพ์ไว้ เครื่องขนาดนี้ปิดด้วยแรงราว 1,600 ตัน</p></div>
+    <div style="--c:#e8e8e0"><h3>สารกันติด</h3><p>หุ่นยนต์พ่นสารผสมน้ำลงผิวแม่พิมพ์ทุกช็อต ช่วยถอดชิ้นงานและลดอุณหภูมิผิวแม่พิมพ์</p></div>
+    <div style="--c:#7cdc90"><h3>ครีบและเศษกลับหลอม</h3><p>ช็อตหนึ่งมีทั้งชิ้นงาน แท่งลูกสูบ (biscuit) รางวิ่ง และบ่อพักน้ำโลหะ ส่วนเกินถูกตัดออกแล้วกลับไปหลอมใหม่ ชิ้นงานจริงคิดเป็นราว 60% ของน้ำหนักช็อต</p></div>
+  </div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const P=12;
+const CYC=[['พ่นสารกันติด',0,1.5,'#e8e8e0'],['ปิดแม่พิมพ์',1.5,2.8,'#2a8fb0'],['เทน้ำโลหะ',2.8,4.2,'#ffb050'],['ฉีด',4.2,4.7,'#ff5020'],['รอแข็งตัว',4.7,7.5,'#d86a30'],['เปิด',7.5,8.7,'#2a8fb0'],['ดันชิ้นงาน',8.7,9.3,'#9ac0d8'],['หุ่นยนต์หยิบออก',9.3,10.7,'#f2b600'],['รอรอบถัดไป',10.7,12,'#6a7078']];
+$('cyc').insertAdjacentHTML('beforeend',CYC.map((c,i)=>`<div id="cy${i}" style="--w:${(c[2]-c[1]).toFixed(2)};--c:${c[3]}">${c[0]}</div>`).join(''));
+const ST=[['เตาพักน้ำโลหะ','#ff7a1a',0,1.6],['ตักเทเข้ากระบอกฉีด','#ffb050',1.6,4.2],['ฉีด + แข็งตัวในแม่พิมพ์','#ff5020',4.2,8.7],['ดันออก + หุ่นยนต์หยิบ','#f2b600',8.7,11.2],['จุ่มน้ำลดอุณหภูมิ','#4aa8e0',11.2,14.9],['ตัดครีบ','#9ac0d8',14.9,17.2],['สายพาน + X-ray','#7cdc90',17.2,28.7],['ลงกล่อง','#c8cdd2',28.7,30]];
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${(s[3]-s[2]).toFixed(1)};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+const FIGS=[['mt','อุณหภูมิน้ำโลหะ','°C'],['dt','อุณหภูมิแม่พิมพ์','°C'],['ip','แรงดันฉีด','bar'],['cf','แรงปิดแม่พิมพ์','ตัน'],['ct','รอบเวลา (ของจริง)','วินาที'],['yl','ชิ้นงาน/น้ำหนักช็อต','%']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4ccd2);scene.fog=new THREE.Fog(0xc4ccd2,60,140);
+const camera=new THREE.PerspectiveCamera(40,1,.05,300);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=2;controls.maxDistance=90;
+scene.add(new THREE.HemisphereLight(0xf4f2ee,0x4a4640,.75));
+const sun=new THREE.DirectionalLight(0xfff4e2,.85);sun.position.set(-8,30,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:16,bottom:-16,near:1,far:80});sun.target.position.set(-4,0,1);scene.add(sun,sun.target);
+const glowL=new THREE.PointLight(0xff7a2a,1.2,9,2);glowL.position.set(-5,2.6,-3.2);scene.add(glowL);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const mat={floor:M(0x8a8e90,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ machine:M(0x2f6e9a,{roughness:.5,metalness:.3}),machine2:M(0x24587c,{roughness:.5,metalness:.3}),robot:M(0xf07a1a,{roughness:.45,metalness:.2}),blue:M(0x2a6fb0,{roughness:.5}),
+ die:M(0x6a7078,{metalness:.7,roughness:.35}),refr:M(0x8a5a40,{roughness:.9}),furn:M(0x5a5e62,{roughness:.6,metalness:.4}),molten:M(0x401000,{emissive:0xff6a10,emissiveIntensity:1.2,roughness:.3}),
+ water:new THREE.MeshStandardMaterial({color:0x4a90c0,transparent:true,opacity:.65,roughness:.1}),al:M(0xc8cdd2,{metalness:.7,roughness:.35}),ingot:M(0xb8bec4,{metalness:.75,roughness:.3})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const fl=add(new THREE.PlaneGeometry(200,200),M(0x767a7c,{roughness:1}),0,0,0);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+B(40,.04,22,mat.floor,-3,.02,1).castShadow=false;
+/* ---------- die casting machine ---------- */
+const FACE0=.85,OPEN=1.8,DY=2.3;
+B(14.6,.9,2.6,mat.machine2,1.8,.45,0);
+B(.55,3.4,2.9,mat.machine,0,2.4,0);B(.55,3.2,2.8,mat.machine,8,2.35,0);
+for(const y of [1.25,3.45])for(const z of [-1.15,1.15])Cy(.13,.13,8.4,M(0xd8dde2,{metalness:.85,roughness:.2}),'x',4,y,z,scene,16);
+B(.6,1.6,1.6,mat.die,.55,DY,0);B(.04,1.5,1.5,M(0x404448,{metalness:.6}),.86,DY,0);
+const mov=new THREE.Group();scene.add(mov);B(.45,3.1,2.6,mat.machine,.225+.6,0,0,mov);B(.6,1.6,1.6,mat.die,.3,0,0,mov);B(.04,1.5,1.5,M(0x404448,{metalness:.6}),.0,0,0,mov);
+const ejector=B(.15,1.1,1.1,mat.steel,1.25,0,0,mov);
+const toggles=[];for(const y of [1.5,3.1]){const a=B(1,.18,.3,mat.steel,0,0,0),b=B(1,.18,.3,mat.steel,0,0,0);toggles.push({a,b,y})}
+const xhead=B(.3,1.8,.6,mat.steel,0,2.3,0);
+Cy(.45,.45,1.6,mat.machine,'x',9.1,2.3,0,scene,20);Cy(.15,.15,1.6,mat.steel,'x',8.5,2.3,0,scene,12);
+// injection unit
+Cy(.36,.36,4,mat.machine,'x',-2.9,1.65,0,scene,20);const plunger=Cy(.09,.09,2.6,M(0xd8dde2,{metalness:.8,roughness:.2}),'x',-.6,1.65,0,scene,12);
+Cy(.2,.2,1.4,mat.steel,'x',-.55,1.65,0,scene,16);const pourHole=add(new THREE.CylinderGeometry(.12,.12,.06,14),M(0x111),-.75,1.86,0);
+for(const z of [-.8,.8])for(const x of [-4.2,-3.4]){Cy(.28,.28,1.8,M(0xc83030,{roughness:.5}),'y',x,1.8,z,scene,16);dome(.28,M(0xc83030),x,2.7,z)}
+function dome(r,m,x,y,z){const o=add(new THREE.SphereGeometry(r,16,8,0,Math.PI*2,0,Math.PI/2),m,x,y,z);return o}
+B(1.2,1.8,.9,M(0x3a3f44),5,1.8,-2.2);B(.8,.4,.05,M(0x0a2a14,{emissive:0x0a3018}),5,2.2,-1.74);
+// safety guard (z+ side transparent)
+const guard=B(9,2.6,.05,CM(0xf2b600,{transparent:true,opacity:.2}),4.4,2.2,1.85);guard.castShadow=false;
+/* ---------- furnaces ---------- */
+// melting tower
+const MX=-13,MZ=-.8;B(3.2,5,3.2,mat.furn,MX,2.5,MZ);B(3.24,.3,3.24,mat.yellow,MX,5.1,MZ);B(2.6,.6,.06,mat.molten,MX,.9,MZ+1.61);
+Cy(.4,.4,3,mat.steel,'y',MX-1,6.6,MZ-1,scene,16);B(1,1,1,M(0x3a3f44),MX+2,1.2,MZ-1.2);Cy(.25,.25,.8,mat.hot||mat.steel,'x',MX+1.4,1.2,MZ-1.2,scene,12);
+B(1.6,.6,1.2,mat.steel,MX,5.5,MZ+1);
+// skip hoist
+for(const z of [MZ-.6,MZ+.6])B(.15,6.4,.15,mat.steel,MX-1.9,3.2,z);
+const skip=new THREE.Group();scene.add(skip);B(.9,.6,1.1,M(0xc84a3a),0,0,0,skip);for(let k=0;k<3;k++)B(.7,.1,.2,mat.ingot,0,.32,-.3+k*.3,skip);
+for(let l=0;l<5;l++)for(let k=0;k<4;k++)B(.7,.1,.18,mat.ingot,MX-3.6,.15+l*.11,MZ-.45+k*.3).rotation.y=l%2?Math.PI/2:0;
+// launder
+const LAUN=[[MX+1.6,1.6,MZ-.6],[-8,1.5,MZ-.6],[-8,1.5,-3.2],[-6.3,1.45,-3.2]];
+for(let i=0;i<LAUN.length-1;i++){const a=V(...LAUN[i]),b=V(...LAUN[i+1]),d=b.clone().sub(a),L=d.length();const o=B(L,.22,.32,mat.refr,(a.x+b.x)/2,(a.y+b.y)/2-.1,(a.z+b.z)/2);o.rotation.y=Math.atan2(-d.z,d.x);const lq=B(L,.04,.2,mat.molten,(a.x+b.x)/2,(a.y+b.y)/2+.02,(a.z+b.z)/2);lq.rotation.y=o.rotation.y;
+ for(const e of [a,b])B(.15,e.y-.2,.15,mat.steel,e.x,(e.y-.2)/2,e.z)}
+const launPL=PL(LAUN);
+// holding furnace
+const HX=-5.2,HZ=-3.4;B(2.2,1.4,2,mat.furn,HX,.7,HZ);B(1.0,.1,.9,mat.molten,HX+.3,1.36,HZ+.35);B(2.24,.12,.6,mat.yellow,HX,1.42,HZ-.75);B(.6,.3,.6,mat.dark,HX-.6,1.55,HZ-.6);
+/* ---------- quench, trim press, conveyors ---------- */
+const QX=4.6,QZ=3.9;B(1.7,.95,1.4,mat.steel,QX,.475,QZ);B(1.6,.04,1.3,mat.water,QX,.95,QZ);
+const TX=0,TZ=5;B(2.2,1,1.8,mat.machine,TX,.5,TZ);for(const x of [-.85,.85])for(const z of [-.65,.65])Cy(.08,.08,3.4,mat.steel,'y',TX+x,2.7,TZ+z,scene,10);
+B(2.2,.6,1.8,mat.machine,TX,4.4,TZ);Cy(.3,.3,1,mat.machine2,'y',TX,5.1,TZ,scene,16);const ram=B(1.5,.5,1.3,mat.machine2,TX,3.3,TZ);B(1.1,.25,.9,mat.die,TX,1.12,TZ);
+const pusher=B(.3,.4,.6,mat.yellow,TX+1.2,1.4,TZ);
+B(.6,.9,.5,M(0x5a5e62),TX,.45,TZ+1.1).rotation.x=-.3;
+const beltTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#2b2d30';g.fillRect(0,0,128,64);g.fillStyle='#3a3d40';for(let x=0;x<128;x+=16)g.fillRect(x,0,3,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const MATS=[];
+function belt(x0,x1,y,z,w,speed){const L=Math.abs(x1-x0),tt=beltTex.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),(x0+x1)/2,y-.05,z);
+ for(const s of [-1,1])B(L,.24,.07,mat.steel,(x0+x1)/2,y-.08,z+s*(w/2+.04));for(let x=Math.min(x0,x1)+.4;x<Math.max(x0,x1);x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,z+s*w/2);MATS.push({tt,speed:speed*Math.sign(x1-x0)})}
+const VC=.8,XC0=-1.6,XC1=-12.2,YC=1.0;belt(XC0+.3,XC1,YC,TZ,1.1,VC);
+const VS=.9,YS=.7,ZS=6.6;belt(TX+.6,-15.5,YS,ZS,.9,VS);
+const SCR=[[TX,.9,TZ+1.3],[TX,YS+.05,ZS],[-15.5,YS+.05,ZS],[-15.5,4.8,MZ+1.6],[MX-.3,5.2,MZ+1]];
+{const a=V(-15.5,YS,ZS),b=V(-15.5,4.6,MZ+1.7),d=b.clone().sub(a),L=d.length();const o=B(.9,.1,L,M(0x2b2d30),-15.5,(a.y+b.y)/2,(a.z+b.z)/2);o.rotation.x=Math.atan2(d.y,-d.z);for(const zz of [ZS-1,ZS-3,ZS-5])B(.12,lerp(YS,4.6,(ZS-zz)/(ZS-MZ-1.7)),.12,mat.steel,-15.5,lerp(YS,4.6,(ZS-zz)/(ZS-MZ-1.7))/2,zz)}
+const scrapPL=PL(SCR);
+// x-ray
+const XRX=-6.6;B(1.8,1.6,1.6,CM(0x5a6a7a),XRX,1.55,TZ);for(const s of [-1,1])B(.05,.5,1.1,M(0x222),XRX+s*.92,1.25,TZ);const xLamp=add(new THREE.SphereGeometry(.12,10,8),M(0xffc020,{emissive:0x804000}),XRX,2.45,TZ);
+const xScan=B(.04,.9,1.1,new THREE.MeshBasicMaterial({color:0x40ff80,transparent:true,opacity:0,depthWrite:false}),XRX,1.45,TZ);xScan.castShadow=false;
+// bin
+const BX=-13.4;for(const s of [-1,1]){B(1.8,1,.05,M(0x5a6068,{metalness:.5}),BX,.5,TZ+s*.8);B(.05,1,1.6,M(0x5a6068,{metalness:.5}),BX+s*.9,.5,TZ)}B(1.8,.06,1.6,M(0x5a6068),BX,.05,TZ);
+const pile=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.22,1.0),mat.al,18);pile.castShadow=true;scene.add(pile);
+/* ---------- parts ---------- */
+function makePart(){const g=new THREE.Group();scene.add(g);const m=M(0xc8cdd2,{metalness:.7,roughness:.35});m.emissive=new THREE.Color(0xff5a10);
+ B(.22,.9,1.0,m,0,0,0,g);for(const z of [-.32,0,.32])Cy(.1,.1,.32,m,'x',0,.2,z,g,14);for(const y of [-.25,.15])B(.3,.05,.9,m,0,y,0,g);
+ const s=new THREE.Group();scene.add(s);const sm=M(0xc8cdd2,{metalness:.7,roughness:.35});sm.emissive=new THREE.Color(0xff5a10);
+ Cy(.24,.24,.22,sm,'x',0,-.72,0,s,16);B(.14,.35,.2,sm,0,-.45,0,s);for(const z of [-.35,0,.35])B(.12,.12,.16,sm,0,.52,z,s);
+ g.userData={m};s.userData={m:sm};g.visible=s.visible=false;return {g,s}}
+const NPRT=6;const pool=[];for(let i=0;i<NPRT;i++)pool.push(makePart());
+/* ---------- robots ---------- */
+const L1=2.0,L2=2.0,HS=1.45;
+function makeRobot(p,kind){const base=new THREE.Group();base.position.copy(p);scene.add(base);Cy(.5,.6,.45,mat.dark,'y',0,.22,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.45;base.add(tur);Cy(.42,.46,.5,mat.robot,'y',0,.25,0,tur,20);B(.45,.6,.55,mat.robot,0,.75,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.45;tur.add(sh);Cy(.26,.26,.62,mat.dark,'z',0,0,0,sh,16);B(L1,.3,.32,mat.robot,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.2,.2,.46,mat.dark,'z',0,0,0,el,14);B(L2,.22,.24,mat.robot,L2/2,0,0,el);Cy(.16,.16,.55,mat.blue,'x',-.22,0,0,el,12);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.12,.12,.28,mat.dark,'z',0,0,0,wr,12);B(.08,.4,.08,mat.steel,0,-.22,0,wr);
+ let cup=null;
+ if(kind==='ladle'){cup=new THREE.Group();cup.position.y=-.5;wr.add(cup);Cy(.2,.16,.26,M(0x3a3a3a,{metalness:.5}),'y',0,-.08,0,cup,18);B(.08,.03,.06,M(0x3a3a3a),.24,.02,0,cup);const mo=Cy(.17,.17,.02,mat.molten,'y',0,.02,0,cup,16);cup.userData.mo=mo}
+ else if(kind==='spray'){B(.5,.08,.08,mat.steel,0,-.45,0,wr);for(const x of [-.2,0,.2])Cy(.04,.02,.12,M(0x222),'y',x,-.53,0,wr,8)}
+ else{B(.5,.1,.3,mat.dark,0,-.47,0,wr);for(const z of [-.12,.12])B(.06,.2,.06,mat.steel,0,-.6,z,wr)}
+ return {base,tur,sh,el,wr,p:p.clone(),cup}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;const psi=Math.atan2(-dz,dx);r.tur.rotation.y=psi;const rr=Math.hypot(dx,dz),yv=W.y-HS;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const cyl=(r,pt,prev)=>{const dx=pt.x-r.p.x,dz=pt.z-r.p.z;let a=Math.atan2(-dz,dx);if(prev!==undefined){while(a-prev>Math.PI)a-=2*Math.PI;while(a-prev<-Math.PI)a+=2*Math.PI}return [a,Math.hypot(dx,dz),pt.y]};
+function pathAt(r,keys,u,out){let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;const k0=keys[i],k1=keys[i+1];const f=E((u-k0[0])/Math.max(1e-6,k1[0]-k0[0]));
+ let prev;const c=keys.map(k=>{const v=cyl(r,k[1],prev);prev=v[0];return v});const a=lerp(c[i][0],c[i+1][0],f),rr=lerp(c[i][1],c[i+1][1],f);return out.set(r.p.x+Math.cos(a)*rr,lerp(c[i][2],c[i+1][2],f),r.p.z-Math.sin(a)*rr)}
+const RL=makeRobot(V(-3,0,-1.6),'ladle'),RS=makeRobot(V(1.9,0,-2.9),'spray'),RX=makeRobot(V(2.3,0,2.9),'grip');
+const TIP=.62;
+// ladle keys (u in cycle)
+const wellP=V(HX+.3,1.36,HZ+.35),pourP=V(-.75,1.95,0);
+const LH=V(-4.2,2.9,-2.4);
+const ladleKeys=[[0,LH],[.8,wellP.clone().setY(2.3)],[1.2,wellP.clone().setY(1.25)],[1.6,wellP.clone().setY(1.25)],[2.0,wellP.clone().setY(2.3)],[3.0,pourP.clone().setY(2.5).setX(-1.05)],[3.2,pourP.clone().setX(-1.05)],[4.0,pourP.clone().setX(-1.05)],[4.4,pourP.clone().setY(2.6).setX(-1.1)],[5.6,LH],[P,LH]];
+const SH=V(2.4,3.2,-1.9);
+const sprayKeys=[[0,SH],[.25,V(1.75,2.9,-.5)],[.6,V(1.75,2.9,.5)],[.9,V(1.75,2.2,.5)],[1.25,V(1.75,2.2,-.5)],[1.5,SH],[P,SH]];
+// extraction keys (tau from cycle start of that part)
+const XH=V(3.4,3.3,2.2);
+function gripAt(tau){const u=tau;return V(faceX(u)-.25,DY+.45,0)}
+const quenchP=V(QX,.45+.45,QZ),trimP=V(TX,1.9+.45,TZ);
+function extractKeys(){const g=V(FACE0+OPEN-.25,DY+.45,0);const gu=g.clone();gu.y+=.0;const out=g.clone().setZ(1.6).setY(3.5);
+ return [[9.0,XH],[9.3,V(g.x,g.y+.5,1.2)],[9.6,g],[9.9,g],[10.5,g.clone().setZ(.8)],[10.9,out],[11.6,quenchP.clone().setY(2.4)],[12.1,quenchP],[13.2,quenchP],[13.7,quenchP.clone().setY(2.4)],[14.5,trimP.clone().setY(3.4)],[14.9,trimP],[15.2,trimP],[15.5,trimP.clone().setY(3.6)],[16.3,XH],[21,XH]].map(k=>[k[0],k[1].clone().setY(k[1].y+TIP)])}
+const EXK=extractKeys();
+/* ---------- machine state ---------- */
+function faceX(u){if(u<1.5)return FACE0+OPEN;if(u<2.8)return FACE0+OPEN*(1-E((u-1.5)/1.3));if(u<7.5)return FACE0;if(u<8.7)return FACE0+OPEN*E((u-7.5)/1.2);return FACE0+OPEN}
+/* ---------- particles ---------- */
+const NP=1100;const parts=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}),NP);parts.frustumCulled=false;scene.add(parts);parts.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0);
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* part state: tau = T - c*P */
+function partState(tau,o){if(tau<4.2)return null;
+ if(tau<8.7){o.set(faceX(tau),DY,0);return {st:2,heat:1-clamp((tau-4.2)/12,0,.35),scrap:'with'}}
+ if(tau<9.9){const eje=clamp((tau-8.7)/.4,0,1);o.set(faceX(tau)-.25*eje,DY,0);return {st:3,heat:.62,scrap:'with'}}
+ if(tau<15.2){pathAt(RX,EXK,tau,o);o.y-=TIP+.45;const heat=tau<12.1?.6-(tau-9.9)*.05:Math.max(0,.5-(tau-12.1)*.6);return {st:tau<11.2?3:tau<14.9?4:5,heat,scrap:'with'}}
+ if(tau<16.4){o.copy(trimP).setY(trimP.y-.45);return {st:5,heat:0,scrap:tau<15.8?'with':'fall'}}
+ if(tau<17.2){o.set(lerp(TX,XC0,E((tau-16.4)/.8)),lerp(1.9,YC+.12,E((tau-16.4)/.8)),TZ);return {st:5,heat:0,scrap:'belt',lay:tau>16.6}}
+ const x=XC0-VC*(tau-17.2);if(x>XC1){o.set(x,YC+.12,TZ);return {st:6,heat:0,scrap:'belt',lay:true}}
+ if(tau<29.5){o.set(lerp(XC1,BX,E((tau-28.7)/.8)),lerp(YC+.12,.4,E((tau-28.7)/.8)),TZ);return {st:7,heat:0,scrap:'belt',lay:true}}
+ return {st:8,heat:0,scrap:'belt',gone:true}}
+function scrapPos(tau,o,ps){if(tau<15.8)return false;if(tau<16.4){o.set(TX,lerp(1.9,.9,E((tau-15.8)/.6)),lerp(TZ,TZ+1.3,E((tau-15.8)/.6)));return true}
+ const d=(tau-16.4)*VS;if(d>scrapPL.L)return false;scrapPL.at(d/scrapPL.L,o);o.y+=.25;return true}
+/* ---------- labels ---------- */
+const LB=[['เตาหลอม',[MX,6.2,MZ]],['กระเช้ายกแท่งอะลูมิเนียม',[MX-1.9,7,MZ]],['รางน้ำโลหะ',[-9,2.4,MZ-.6]],['เตาพัก',[HX,2.4,HZ]],['หุ่นยนต์ตักน้ำโลหะ',[-3,4.4,-1.6]],['กระบอกฉีด',[-2.9,2.7,.6]],['เครื่องหล่อ 1,600 ตัน',[4,4.6,0]],['หุ่นยนต์พ่นสารกันติด',[1.9,4.4,-2.9]],['หุ่นยนต์หยิบชิ้นงาน',[2.3,4.6,2.9]],['บ่อน้ำลดอุณหภูมิ',[QX,1.8,QZ]],['เครื่องตัดครีบ',[TX,5.7,TZ]],['X-ray',[XRX,2.9,TZ]],['กล่องชิ้นงาน',[BX,1.6,TZ]],['เศษกลับไปหลอม',[-8,1.6,ZS]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const stLab={0:[3],1:[4,5],2:[6],3:[8],4:[9],5:[10],6:[11],7:[12]};
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?stLab[follow.stage]||[]:[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,3,6,10,12].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+/* ---------- update ---------- */
+let st={T:50,speed:1,paused:false,lab:true,cut:true};
+function update(T){const w=Math.floor(T/P),u=T-w*P;
+ MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});
+ // machine
+ const fx=faceX(u);mov.position.set(fx,DY,0);ejector.position.x=1.25-(u>=8.7&&u<9.3?.25*Math.sin(clamp((u-8.7)/.6,0,1)*Math.PI):0);
+ const mpBack=fx+.6+.45;const open=(fx-FACE0)/OPEN;xhead.position.x=lerp(mpBack+.6,mpBack+1.4,0)+0;xhead.position.x=(mpBack+7.75)/2+.3;
+ toggles.forEach((t,i)=>{const s=i?1:-1;const ax=mpBack,bx=7.72,mid=(ax+bx)/2,ey=t.y+s*.7*open;const L=(bx-ax)/2;
+  t.a.position.set((ax+mid)/2,(t.y+ey)/2,0);t.a.scale.x=Math.hypot(L,ey-t.y);t.a.rotation.z=Math.atan2(ey-t.y,L);t.b.position.set((mid+bx)/2,(t.y+ey)/2,0);t.b.scale.x=t.a.scale.x;t.b.rotation.z=-t.a.rotation.z});
+ const shot=u>=4.2&&u<4.7?E((u-4.2)/.4):u>=4.7&&u<8.7?1:u>=8.7&&u<9.6?1-E((u-8.7)/.9):0;plunger.position.x=-2.3+1.3*shot;
+ // skip hoist
+ const sk=(T%30)/30*30;const sy=sk<6?lerp(.5,5.6,E(sk/6)):sk<9?5.6:sk<15?lerp(5.6,.5,E((sk-9)/6)):.5;skip.position.set(MX-1.9,sy,MZ);skip.rotation.z=sk>=6&&sk<9?-Math.sin((sk-6)/3*Math.PI)*.9:0;skip.children.slice(1).forEach(c=>c.visible=sk<7.5||sk>15);
+ // robots
+ pathAt(RL,ladleKeys,u,tv);tv.y+=TIP;solveIK(RL,tv);const tilt=u>=3.2&&u<4.0?Math.sin(clamp((u-3.2)/.8,0,1)*Math.PI)*1.1:0;RL.cup.rotation.z=tilt;RL.cup.userData.mo.visible=u>=1.3&&u<3.9;
+ pathAt(RS,sprayKeys,u,tv);tv.y+=TIP;solveIK(RS,tv);
+ {const c=Math.floor((T-9)/P);const tau=T-c*P;pathAt(RX,EXK,tau,tv);solveIK(RX,tv)}
+ // trim ram & pusher
+ {const c=Math.floor((T-14.9)/P),tau=T-c*P;const d=tau>=15.4&&tau<16.2?Math.sin(clamp((tau-15.4)/.8,0,1)*Math.PI):0;ram.position.y=3.3-.65*d;pusher.position.x=TX+1.2-(tau>=16.4&&tau<17.2?2.4*Math.sin(clamp((tau-16.4)/.8,0,1)*Math.PI/2):tau>=17.2&&tau<17.8?2.4*(1-(tau-17.2)/.6):0)}
+ // parts
+ pool.forEach(p=>{p.g.visible=false;p.s.visible=false});
+ let xScanOn=0;
+ for(let c=w-3;c<=w;c++){if(c<0)continue;const tau=T-c*P;const pp=pool[((c%NPRT)+NPRT)%NPRT];const s=partState(tau,ov);if(!s||s.gone)continue;
+  pp.g.visible=true;pp.g.position.copy(ov);pp.g.rotation.set(0,0,s.lay?Math.PI/2:0);pp.g.userData.m.emissiveIntensity=s.heat*1.4;pp.g.userData.m.color.setHex(s.heat>.3?0x8a6a5a:0xc8cdd2);
+  if(s.lay&&Math.abs(ov.x-XRX)<.6)xScanOn=1-Math.abs(ov.x-XRX)/.6;
+  if(s.scrap==='with'){pp.s.visible=true;pp.s.position.copy(ov);pp.s.rotation.set(0,0,0)}else if(scrapPos(tau,tv)){pp.s.visible=true;pp.s.position.copy(tv);pp.s.rotation.set(0,(tau-15.8)*.2,0)}
+  pp.s.userData.m.emissiveIntensity=pp.g.userData.m.emissiveIntensity;pp.s.userData.m.color.copy(pp.g.userData.m.color)}
+ // scrap from older cycles still on belt
+ for(let c=w-6;c<w-3;c++){if(c<0)continue;const tau=T-c*P;const pp=pool[((c%NPRT)+NPRT)%NPRT];if(pp.s.visible)continue;if(scrapPos(tau,tv)){pp.s.visible=true;pp.s.position.copy(tv);pp.s.userData.m.emissiveIntensity=0;pp.s.userData.m.color.setHex(0xc8cdd2)}}
+ xScan.material.opacity=xScanOn*.5;xLamp.material.emissive.setHex(xScanOn>0?0xffa000:0x402000);
+ // pile
+ const nIn=Math.max(0,Math.floor((T-29.5)/P)+1);const inBox=nIn%18;for(let i=0;i<18;i++){if(i<inBox){const l=Math.floor(i/6),q=i%6;dm.position.set(BX-.45+(q%2)*.9,.18+l*.24,TZ-.5+Math.floor(q/2)*.5);dm.rotation.set(0,(l%2)*.1,0);dm.scale.set(1,1,.48);dm.updateMatrix();pile.setMatrixAt(i,dm.matrix)}else pile.setMatrixAt(i,Z0)}pile.instanceMatrix.needsUpdate=true;
+ // particles
+ let n=0;const PP=(x,y,z,c,s=1)=>{if(n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();parts.setMatrixAt(n,dm.matrix);parts.setColorAt(n,tc.setHex(c));n++};
+ for(let j=0;j<40;j++){launPL.at((T*.08+j/40)%1,tv);PP(tv.x,tv.y+.05,tv.z+(hsh(j)-.5)*.12,0xff8a20,1)}
+ if(u>=3.25&&u<3.95){const cp=new THREE.Vector3();RL.cup.getWorldPosition(cp);for(let j=0;j<16;j++){const f=(T*3+j/16)%1;PP(lerp(cp.x+.2,pourP.x,f),lerp(cp.y,pourP.y,f),lerp(cp.z,pourP.z,f),0xffa030,1.1)}}
+ if(u>=.25&&u<1.25){RS.wr.getWorldPosition(tv);for(let j=0;j<40;j++){const f=(T*2.5+j/40)%1,side=j%2?1:-1;PP(tv.x+side*f*.8,tv.y-.55-f*.2+(hsh(j)-.5)*.3*f,tv.z+(hsh(j*3)-.5)*.6*f,0xf4f4f0,.8+f)}}
+ if(u>=4.2&&u<4.6){for(let j=0;j<24;j++){const a=hsh(j)*6.28;PP(FACE0,DY+Math.cos(a)*.8*(.5+hsh(j*5)*.5),Math.sin(a)*.8*(.5+hsh(j*5)*.5),0xffc040,1.2)}}
+ if(u>=4.7&&u<8.4){for(let j=0;j<14;j++){const f=(T*.6+j/14)%1;PP(FACE0+(hsh(j)-.5)*.5,DY+.9+f*1.6,(hsh(j*3)-.5)*1.2,0xe8ecf0,1+f*2)}}
+ {const c=Math.floor((T-12.1)/P),tau=T-c*P;if(tau>=12.1&&tau<13.4)for(let j=0;j<40;j++){const f=((tau-12.1)*1.4+j/40)%1;PP(QX+(hsh(j)-.5)*1.2,.95+f*2.2,QZ+(hsh(j*7)-.5)*1,0xf0f4f8,1.2+f*3)}}
+ for(let j=0;j<16;j++){const f=(T*.7+j/16)%1;PP(HX+.3+(hsh(j)-.5)*.8,1.45+f*.5,HZ+.35+(hsh(j*3)-.5)*.6,0xff6a10,.6)}
+ for(let j=0;j<18;j++){const f=(T*.3+j/18)%1;PP(MX-1+(hsh(j)-.5)*.4,8.1+f*3,MZ-1+(hsh(j*5)-.5)*.4,0xb8bcc0,1.4+f*3)}
+ for(;n<NP;n++)parts.setMatrixAt(n,Z0);parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true;
+ glowL.intensity=1+.25*Math.sin(T*7)+(u>=4.2&&u<4.6?1.5:0);
+ // follow
+ if(follow){const tau=T-follow.c*P;follow.tau=tau;
+  if(tau<0){fMark.visible=true;fMark.position.copy(wellP).setY(2.1);follow.stage=0}
+  else if(tau<4.2){const cp=new THREE.Vector3();RL.cup.getWorldPosition(cp);fMark.visible=true;fMark.position.copy(tau<1.2?wellP.clone().setY(1.9):cp.setY(cp.y+.35));follow.stage=tau<1.6?0:1}
+  else{const s=partState(tau,ov);if(!s||s.gone){if(tau<31){fMark.visible=true;fMark.position.set(BX,1.4,TZ);follow.stage=7}else{follow.done=true;fMark.visible=false}}else{fMark.visible=true;fMark.position.copy(ov);fMark.position.y+=s.lay?.45:.85;follow.stage=s.st}}}
+}
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งเซลล์',[-6,20,24],[-3,1.5,1]],['เตาหลอม + เตาพัก',[-14,7,9],[-9,2,-2]],['เครื่องหล่อ',[6,6.5,-11],[2.5,2.2,0]],['แม่พิมพ์ (มุมบน)',[1.6,8.5,3.2],[1.6,2.2,0]],['จุ่มน้ำ + ตัดครีบ',[5,5.5,11],[2,1.6,4.6]],['X-ray + กล่อง',[-7,5,12],[-9.5,1.2,5]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-4,34,26];t=[-3,1.5,1];f=1.45}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+/* ---------- controls ---------- */
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.2:1;m.depthWrite=!x;m.needsUpdate=true})}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')})}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}follow={c:Math.floor(st.T/P)+1,stage:0,tau:-1};tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ const a=camera.aspect<.8?1.5:1;controls.target.copy(wellP);fOff.set(1.5*a,4.5*a,8*a);camera.position.copy(controls.target).add(fOff)});
+/* ---------- readouts ---------- */
+const HS2=['อะลูมิเนียมหลอมเหลว ~680 °C รอในเตาพัก','หุ่นยนต์ตักน้ำโลหะ แล้วเทเข้ารูกระบอกฉีด','ลูกสูบอัดน้ำโลหะเข้าแม่พิมพ์ภายในเสี้ยววินาที แล้วรอให้แข็งตัว','แม่พิมพ์เปิด สลักดันชิ้นงานหลุด หุ่นยนต์จับออกมาขณะยังร้อนแดง','จุ่มน้ำให้เย็นลง ไอน้ำพุ่งขึ้น','เครื่องตัดครีบตัดแท่งลูกสูบ รางวิ่ง และบ่อพักออก เศษตกลงสายพานกลับไปหลอม','X-ray ตรวจโพรงอากาศภายในชิ้นงาน','ชิ้นงานลงกล่อง พร้อมส่งไปกลึงต่อ'];
+function readouts(){const T=st.T,w=Math.floor(T/P),u=T-w*P;
+ CYC.forEach((c,i)=>$('cy'+i).classList.toggle('on',u>=c[1]&&u<c[2]));$('cur').style.left=(u/P*100).toFixed(2)+'%';$('cycT').textContent=u.toFixed(1)+' วินาที';
+ const nIn=Math.max(0,Math.floor((T-29.5)/P)+1);$('cPart').textContent=nIn;$('cX').textContent=Math.max(0,Math.floor((T-17.2-(XC0-XRX)/VC)/P)+1);$('cScrap').textContent=(Math.max(0,Math.floor((T-16.4-scrapPL.L/VS)/P)+1)*1.6).toFixed(1);$('cBox').textContent=Math.floor(nIn/18);
+ const f={mt:Math.round(680+Math.sin(T*.3)*4),dt:Math.round(220+Math.sin(u/P*6.28)*25),ip:u>=4.2&&u<7.5?Math.round(800+Math.sin(T*9)*20):0,cf:1600,ct:75,yl:62};for(const x in f)$('f_'+x).textContent=f[x].toLocaleString();
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const wd=follow.done||i<s?100:i===s?clamp((follow.tau-g[2])/(g[3]-g[2]),0,1)*100:0;$('sf'+i).style.width=wd.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  $('hTitle').textContent=follow.done?'ชิ้นงานลงกล่องแล้ว':ST[s][0];$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS2[s]}
+ else{$('hTitle').textContent='เซลล์หล่อแรงดันสูง';$('hSub').textContent='กด "ติดตามชิ้นงาน" เพื่อดูน้ำโลหะกลายเป็นชิ้นงาน'}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>120){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:50;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

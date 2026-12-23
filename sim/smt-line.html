@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สายการผลิต PCB / SMT 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของสายการผลิตแผงวงจร SMT ตั้งแต่เครื่องป้อนบอร์ด เครื่องพิมพ์ครีมตะกั่วผ่านสเตนซิล เครื่องตรวจครีมตะกั่ว SPI เครื่องวางชิ้นส่วนความเร็วสูงสองเครื่อง เตาอบรีโฟลว์ 8 โซน เครื่องตรวจด้วยกล้อง AOI และเครื่องเก็บบอร์ด เห็นชิ้นส่วนถูกวางลงบอร์ดทีละชิ้นและตะกั่วละลายในเตา มีกราฟโปรไฟล์อุณหภูมิ ปุ่มติดตามบอร์ด เลือกมุมกล้องและความเร็วได้ (SMT line, pick and place, reflow oven, PCB assembly simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1210;--pan:#151e1b;--ln:#25322d;--ink:#e8f0ec;--mu:#95a89f;--acc:#38d39f;--hot:#ff7a2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:70ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>สายการผลิตแผงวงจร SMT</h1>
+  <p>ป้อนบอร์ด <i>→</i> พิมพ์ครีมตะกั่ว <i>→</i> ตรวจ SPI <i>→</i> วางชิ้นส่วนเล็ก <i>→</i> วาง IC <i>→</i> เตารีโฟลว์ <i>→</i> ตรวจ AOI <i>→</i> เก็บบอร์ด</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#121917;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(10,15,13,.82);border:1px solid #37483f;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#8aa096}
+.lab.on{background:var(--acc);color:#04140d;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(10,15,13,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(10,15,13,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">600 บอร์ด/ชั่วโมง</b><span id="hSub">กด "ติดตามบอร์ด 1 แผ่น" เพื่อดูบอร์ดหนึ่งแผ่นตลอดสาย</span></div>
+    <div class="cnt">ผ่าน <b id="cOK">0</b> · ไม่ผ่าน <b id="cNG">0</b><br>วางชิ้นส่วนแล้ว <b id="cComp">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#04140d;border-color:var(--acc);font-weight:600}
+.btn.alt{border-color:var(--hot);color:#ffb27f}
+.btn.alt[aria-pressed=true]{background:var(--hot);color:#1d0a00}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><button class="btn alt" id="follow" aria-pressed="false">ติดตามบอร์ด 1 แผ่น</button><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cover" aria-pressed="false">ฝาครอบเครื่อง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:75ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#22302b;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--hot)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ffb27f;font-weight:600}
+@media(max-width:600px){.sg .n{writing-mode:vertical-rl;height:7.5em}}
+#prof{width:100%;height:260px;display:block}
+.zn{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
+.zn div{font-size:13px;text-align:center;padding:6px 2px;border-radius:4px;background:var(--c);color:#140800;font-variant-numeric:tabular-nums;font-weight:600}
+.zn small{display:block;font-weight:400;font-size:12px}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของบอร์ดหนึ่งแผ่น</h2>
+  <p class="sub">สายเดินแบบจังหวะ (takt) ทุก 6 วินาที บอร์ดทุกแผ่นขยับไปสถานีถัดไปพร้อมกัน ยกเว้นในเตาที่สายพานวิ่งต่อเนื่อง</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>โปรไฟล์อุณหภูมิในเตารีโฟลว์</h2>
+  <p class="sub">อุณหภูมิของบอร์ดตามตำแหน่งในเตา จุดสีส้มคือบอร์ดที่อยู่ในเตาตอนนี้ ครีมตะกั่วไร้สารตะกั่ว (SAC305) ละลายที่ 217 °C ขึ้นไป</p>
+  <canvas id="prof" aria-label="กราฟโปรไฟล์อุณหภูมิเตารีโฟลว์"></canvas>
+  <div class="zn" id="zones"></div>
+</section>
+
+<style>
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>ค่าบนหน้าจอสาย (สด)</h2>
+  <p class="sub">ค่าตามจังหวะของแบบจำลอง</p>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง บอร์ดทุกแผ่นที่ 13 ถูกจำลองให้มีจุดบกพร่อง เพื่อให้เห็นการคัดแยกที่ AOI</p>
+</section>
+<section class="sec wrap">
+  <h2>สเปกแต่ละสถานี</h2>
+  <p class="sub">บอร์ดตัวอย่างขนาด 160 × 110 มม. มีชิ้นส่วน 25 ชิ้นต่อแผ่น</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['ป้อนบอร์ดและเก็บบอร์ด','#9fb0a8','บอร์ดเปล่าเรียงในแม็กกาซีน ลิฟต์เลื่อนขึ้นลงทีละช่อง แล้วดันออกสู่สายพาน ปลายสายเก็บกลับเข้าแม็กกาซีน',['แม็กกาซีน 20 ช่อง','ท้ายสายแยกแม็กกาซีน "ผ่าน" กับ "ไม่ผ่าน"']],
+ ['เครื่องพิมพ์ครีมตะกั่ว','#c9ced4','สเตนซิลเหล็กบางวางบนบอร์ด ใบปาด (squeegee) ปาดครีมตะกั่วผ่านรูลงบนแพดทองแดง',['สเตนซิลหนา 0.12 มม.','กล้องจัดตำแหน่งจากจุดอ้างอิง (fiducial)']],
+ ['ตรวจครีมตะกั่ว SPI','#5aa8ff','กล้อง 3 มิติวัดความสูงและปริมาตรครีมตะกั่วทุกแพด',['ตรวจปริมาตร พื้นที่ ความสูง และการเลื่อน','ราว 70% ของจุดเสียใน SMT มาจากการพิมพ์ครีม']],
+ ['เครื่องวางชิ้นส่วน','#38d39f','หัวดูดบนแกนทรีหยิบชิ้นส่วนจากฟีดเดอร์ แล้ววางลงตำแหน่งบนบอร์ด',['เครื่อง 1: ตัวต้านทานและตัวเก็บประจุชิป 16 ชิ้น','เครื่อง 2: IC, BGA, ตัวเก็บประจุ, คอนเนกเตอร์ 9 ชิ้น','ฟีดเดอร์รีลเทปด้านหลัง ถาด IC ด้านหน้า']],
+ ['เตาอบรีโฟลว์','#ff7a2a','ลมร้อน 8 โซน: อุ่น → แช่ → ละลาย → ทำให้เย็น ตะกั่วละลายแล้วยึดชิ้นส่วนติดแพด',['อุณหภูมิสูงสุด ~245 °C','อยู่เหนือ 217 °C ราว 60 วินาที (ของจริง)','ใช้ไนโตรเจนลดการออกซิไดซ์ (ตัวเลือก)']],
+ ['ตรวจด้วยกล้อง AOI','#ffd23f','กล้องเทียบภาพบอร์ดกับต้นแบบ หาชิ้นหาย เอียง กลับขั้ว หรือตะกั่วเชื่อมติดกัน',['ไฟสถานะแดงเมื่อพบจุดบกพร่อง','บอร์ดไม่ผ่านส่งไปแม็กกาซีนแยกเพื่อซ่อม']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const FIGS=[['bph','อัตราผลิต','บอร์ด/ชม.'],['cph','อัตราวางชิ้นส่วน','ชิ้น/ชม.'],['yield','ผ่านรอบแรก','%'],['spi','ครีมตะกั่วล่าสุด (ปริมาตร)','%'],['peak','อุณหภูมิสูงสุดในเตา','°C'],['tal','เวลาเหนือ 217 °C (ในโมเดล)','วินาที']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+const ZT=[150,165,175,185,200,245,150,60];
+const zc=t=>t>230?'#ff5a3a':t>190?'#ff8a3a':t>140?'#ffb35a':'#7fc7ff';
+$('zones').innerHTML=ZT.map((t,i)=>`<div style="--c:${zc(t)}">${t}°<small>Z${i+1}</small></div>`).join('');
+
+/* ---------- schedule ---------- */
+const TC=6,MV=1.5,Y0=.9;
+const X={load:-16.5,print:-12,spi:-7.5,pp1:-2.5,pp2:3,buf:6.5,ovIn:6.5,ovOut:18.5,aoi:21,unl:25.2};
+const SEG=[];let tt=0;
+function seg(x0,x1,dur,st,z1=0){SEG.push({t0:tt,dur,x0,x1,st,z1});tt+=dur}
+seg(-18,X.load,MV,0);seg(X.load,X.load,TC-MV,0);
+seg(X.load,X.print,MV,1);seg(X.print,X.print,TC-MV,1);
+seg(X.print,X.spi,MV,2);seg(X.spi,X.spi,TC-MV,2);
+seg(X.spi,X.pp1,MV,3);seg(X.pp1,X.pp1,TC-MV,3);
+seg(X.pp1,X.pp2,MV,4);seg(X.pp2,X.pp2,TC-MV,4);
+seg(X.pp2,X.buf,MV,5);seg(X.buf,X.buf,TC-MV,5);
+seg(X.ovIn,X.ovOut,3*TC,6);
+seg(X.ovOut,X.aoi,MV,7);seg(X.aoi,X.aoi,TC-MV,7);
+seg(X.aoi,X.unl,MV,8,1);
+const TEND=tt;
+const STAY=s=>SEG.find(g=>g.st===s&&g.x0===g.x1&&s>0).t0;
+const isNG=j=>j%13===7;
+const ngBefore=j=>j>7?Math.floor((j-1-7)/13)+1:0; // NG count among 0..j-1
+function boardAt(j,T){const t=T-j*TC;if(t<0||t>=TEND)return null;for(const g of SEG)if(t<g.t0+g.dur){const u=(t-g.t0)/g.dur,e=g.x0===g.x1?0:(g.st===6?u:(u<.5?2*u*u:1-((-2*u+2)**2)/2));
+ return {x:g.x0+(g.x1-g.x0)*e,z:g.z1&&isNG(j)?-1.9*e:0,st:g.st,stay:g.x0===g.x1,u:t-g.t0,t}}return null}
+const OVX=[6.5,7.5,10,12.6,13.9,14.6,15.4,16.4,18.5],OVT=[25,40,150,180,200,245,225,120,55];
+const tempAt=x=>{if(x<=OVX[0])return OVT[0];for(let i=1;i<OVX.length;i++)if(x<=OVX[i]){const u=(x-OVX[i-1])/(OVX[i]-OVX[i-1]);return OVT[i-1]+(OVT[i]-OVT[i-1])*u}return OVT[OVT.length-1]};
+const MELTX=14.25;
+
+/* ---------- components layout ---------- */
+const PAS=[[-.2,-.1,'r'],[-.2,.05,'c'],[-.2,.2,'r'],[-.05,.3,'c'],[.1,.3,'r'],[.25,.3,'c'],[.45,.12,'r'],[.45,-.02,'c'],[.45,-.16,'r'],[.1,-.25,'c'],[-.05,-.25,'r'],[-.22,-.45,'c'],[.15,.45,'r'],[-.68,.42,'c'],[-.68,-.42,'r'],[.75,.05,'c']];
+const BIG=[['qfp',.2,0],['soic',-.45,.3],['soic',-.45,-.3],['bga',.58,.3],['ecap',-.12,.42],['ecap',.66,-.3],['conn',-.7,0],['xtal',.02,-.38],['ind',.33,-.36]];
+const COMPS=[...PAS.map((p,i)=>({t:p[2],x:p[0],z:p[1],m:1,i})),...BIG.map((p,i)=>({t:p[0],x:p[1],z:p[2],m:2,i}))];
+const DIM={r:[.07,.022,.035],c:[.07,.03,.035],qfp:[.32,.035,.32],soic:[.25,.04,.14],bga:[.22,.03,.22],ecap:[.13,.14,.13],conn:[.12,.11,.5],xtal:[.12,.04,.06],ind:[.14,.08,.14]};
+const D1=.25,D2=.44;
+
+/* ---------- textures ---------- */
+const TW=512,TH=352,tx=x=>(x/1.6+.5)*TW,ty=z=>(z/1.1+.5)*TH;
+function padsDraw(g,col){g.fillStyle=col;for(const c of COMPS){const d=DIM[c.t],x=tx(c.x),y=ty(c.z),w=d[0]/1.6*TW,h=d[2]/1.1*TH;
+ if(c.t==='r'||c.t==='c'||c.t==='xtal'||c.t==='ind'){g.fillRect(x-w/2-2,y-h/2,w*.32,h);g.fillRect(x+w/2-w*.32+2,y-h/2,w*.32,h)}
+ else if(c.t==='qfp'){for(let k=0;k<10;k++){const o=-w/2+w*(k+.5)/10;g.fillRect(x+o-1.5,y-h/2-7,3,6);g.fillRect(x+o-1.5,y+h/2+1,3,6);g.fillRect(x-w/2-7,y+o-1.5,6,3);g.fillRect(x+w/2+1,y+o-1.5,6,3)}}
+ else if(c.t==='soic'){for(let k=0;k<6;k++){const o=-w/2+w*(k+.5)/6;g.fillRect(x+o-2,y-h/2-7,4,6);g.fillRect(x+o-2,y+h/2+1,4,6)}}
+ else if(c.t==='bga'){for(let a=0;a<6;a++)for(let b=0;b<6;b++){g.beginPath();g.arc(x-w/2+w*(a+.5)/6,y-h/2+h*(b+.5)/6,2.2,0,7);g.fill()}}
+ else if(c.t==='ecap'){g.fillRect(x-w/2,y-3,w*.3,6);g.fillRect(x+w/2-w*.3,y-3,w*.3,6)}
+ else if(c.t==='conn'){for(let k=0;k<8;k++){const o=-h/2+h*(k+.5)/8;g.fillRect(x-w/2-6,y+o-2,5,4)}}}}
+function tex(fn){const c=document.createElement('canvas');c.width=TW;c.height=TH;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const boardTex=tex(g=>{g.fillStyle='#0f5a34';g.fillRect(0,0,TW,TH);g.strokeStyle='#1d7a48';g.lineWidth=3;
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){g.beginPath();let x=rnd()*TW,y=rnd()*TH;g.moveTo(x,y);for(let k=0;k<3;k++){if(k%2)x=rnd()*TW;else y=rnd()*TH;g.lineTo(x,y)}g.stroke()}
+ g.fillStyle='#1d7a48';for(let i=0;i<30;i++){g.beginPath();g.arc(rnd()*TW,rnd()*TH,3,0,7);g.fill()}
+ padsDraw(g,'#d9b35a');g.strokeStyle='#e8f0ec';g.lineWidth=1.2;
+ for(const c of COMPS){if(c.m!==2)continue;const d=DIM[c.t];g.strokeRect(tx(c.x)-d[0]/1.6*TW/2-9,ty(c.z)-d[2]/1.1*TH/2-9,d[0]/1.6*TW+18,d[2]/1.1*TH+18)}
+ g.fillStyle='#e8f0ec';g.font='bold 14px sans-serif';g.fillText('REV A',TW-60,TH-12);g.fillText('U1',tx(.2)-8,ty(-.22));
+ g.fillStyle='#c9ced4';for(const [x,y] of [[14,14],[TW-14,14],[14,TH-14]]){g.beginPath();g.arc(x,y,6,0,7);g.fill()}});
+const pasteTex=tex(g=>padsDraw(g,'#9aa0a6'));
+const solderTex=tex(g=>padsDraw(g,'#f2f5f7'));
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.localClippingEnabled=true;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x121917);scene.fog=new THREE.Fog(0x121917,45,100);
+const camera=new THREE.PerspectiveCamera(40,1,.03,250);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=.6;controls.maxDistance=70;
+scene.add(new THREE.HemisphereLight(0xe8f2ee,0x24302a,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-6,24,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:10,bottom:-10,near:1,far:60});sun.target.position.set(4,0,0);scene.add(sun,sun.target);
+const fillL=new THREE.DirectionalLight(0xbfe0ff,.35);fillL.position.set(15,10,-12);scene.add(fillL);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.12},o));
+const mat={floor:M(0x3a4a52,{roughness:.85}),body:M(0xe4e8ea,{roughness:.45}),dark:M(0x2a3134,{roughness:.7}),steel:M(0xb4bcc2,{metalness:.7,roughness:.3}),
+ green:M(0x1f8a5e,{roughness:.5}),blue:M(0x2a6fb0,{roughness:.45}),rail:M(0x8b959c,{metalness:.6,roughness:.35}),belt:M(0x1d2224,{roughness:.9}),
+ glass:new THREE.MeshPhysicalMaterial({color:0xd9eef8,transparent:true,opacity:.14,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ reel:M(0x1d2a33,{roughness:.6}),reelT:M(0xd8dde0,{roughness:.5}),
+ glow:M(0x2a0c04,{emissive:0xff5a1a,emissiveIntensity:1.2}),cool:M(0x08202c,{emissive:0x3aa8ff,emissiveIntensity:.9}),
+ ring:M(0x101010,{emissive:0xffffff,emissiveIntensity:.3}),spi:M(0x101010,{emissive:0x5aa8ff,emissiveIntensity:.6})};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=20){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+
+/* floor */
+const fl=add(new THREE.PlaneGeometry(150,150),mat.floor,4,0,0);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+const grid=new THREE.GridHelper(90,150,0x45565e,0x3d4c54);grid.position.set(4,.003,0);scene.add(grid);
+const yl=M(0xf2b600,{roughness:.8});for(const z of [-3.2,3.2]){const o=B(46,.01,.1,yl,4,.006,z);o.castShadow=false}
+/* continuous conveyor rails along line */
+B(44.5,.08,.05,mat.rail,4.2,Y0-.02,-.6);B(44.5,.08,.05,mat.rail,4.2,Y0-.02,.6);
+for(let x=-18;x<27;x+=3)for(const z of [-.6,.6])B(.06,Y0-.06,.06,mat.dark,x,(Y0-.06)/2,z);
+
+/* covers group for toggle */
+const covers=[];const coverMat=new THREE.MeshPhysicalMaterial({color:0xe9eef0,transparent:true,opacity:.92,roughness:.4,side:THREE.DoubleSide});
+function machine(x,w,d,h,col,opts={}){B(w,.9,d,mat.body,x,.45,0);B(w+.02,.12,d+.02,col,x,.86,0);
+ const top=B(w,.08,d,coverMat,x,h,0);const fr=B(w,h-.9,.04,mat.glass,x,(h+.9)/2,d/2);const bk=B(w,h-.9,.04,coverMat,x,(h+.9)/2,-d/2);
+ covers.push(top,bk);for(const s of [-1,1])B(.06,h-.9,d,coverMat,x+s*w/2,(h+.9)/2,0);
+ // stack light
+ const g=new THREE.Group();g.position.set(x+w/2-.2,h+.05,-d/2+.2);scene.add(g);Cy(.02,.02,.3,mat.dark,'y',0,.15,0,g,8);
+ const L=[0x33ff77,0xffcc33,0xff3b3b].map((c,i)=>{const m=M(0x222222,{emissive:c,emissiveIntensity:i===0?1.2:0});Cy(.07,.07,.1,m,'y',0,.35+i*.11,0,g,12);return m});
+ return {L}}
+/* loader */
+const ldr=machine(-18,1.8,1.8,2.4,mat.green);
+const ldMag=new THREE.Group();scene.add(ldMag);ldMag.position.set(-18,0,0);
+for(const s of [-1,1])B(1.7,.95,.04,mat.steel,0,.47,s*.58,ldMag);B(.04,.95,1.2,mat.steel,-.86,.47,0,ldMag);
+const ulOK=new THREE.Group(),ulNG=new THREE.Group();scene.add(ulOK,ulNG);ulOK.position.set(X.unl,0,0);ulNG.position.set(X.unl,0,-1.9);
+for(const g of [ulOK,ulNG]){for(const s of [-1,1])B(1.7,.95,.04,mat.steel,0,.47,s*.58,g);B(.04,.95,1.2,mat.steel,.86,.47,0,g);}
+const unl=machine(X.unl,1.9,4.4,2.4,mat.green);
+B(.8,.35,.04,M(0x111111,{emissive:0x33ff77,emissiveIntensity:.8}),X.unl,2.05,2.21);
+/* printer */
+const prn=machine(X.print,3,2.6,2.4,mat.blue);
+const stencil=B(1.9,.012,1.5,mat.steel,X.print,1.25,0);
+const squee=new THREE.Group();scene.add(squee);B(.05,.25,1.6,mat.dark,0,0,0,squee);B(.08,.1,1.7,mat.steel,0,.15,0,squee);B(.3,.08,.3,mat.dark,0,.3,0,squee);
+B(2.9,.08,.12,mat.steel,X.print,2.0,.75);B(2.9,.08,.12,mat.steel,X.print,2.0,-.75);
+const pasteClip=new THREE.Plane(V(0,0,-1),0);
+/* SPI */
+const spiM=machine(X.spi,2.4,2.2,2.3,mat.blue);
+const spiHead=new THREE.Group();scene.add(spiHead);B(.3,.4,.3,mat.dark,0,0,0,spiHead);B(.22,.02,.22,mat.spi,0,-.21,0,spiHead);
+B(2.3,.1,.12,mat.steel,X.spi,1.85,.9);B(2.3,.1,.12,mat.steel,X.spi,1.85,-.9);
+const spiBeam=B(.12,.1,1.9,mat.steel,X.spi,1.85,0);
+/* pick & place */
+function ppMachine(x,tray){const m=machine(x,4,3.4,2.5,mat.green);
+ const bank=new THREE.Group();bank.position.set(x,0,1.45);scene.add(bank);B(3.6,.5,.4,mat.dark,0,1.05,0,bank);
+ for(let i=0;i<10;i++){Cy(.28,.28,.05,i%3===1?mat.reelT:mat.reel,'x',0,0,0,bank).position.set(-1.55+i*.34,1.6,.05);Cy(.06,.06,.06,mat.steel,'x',-1.55+i*.34,1.6,.05,bank,10)}
+ if(tray){B(1.2,.04,.9,mat.dark,x-.9,1.0,-1.25);}
+ B(3.9,.12,.12,mat.steel,x,2.0,1.5);B(3.9,.12,.12,mat.steel,x,2.0,-1.5);
+ const beam=B(.16,.14,3.1,mat.dark,x,2.0,0);const car=new THREE.Group();scene.add(car);B(.34,.3,.34,mat.body,0,0,0,car);B(.36,.08,.36,mat.green,0,.18,0,car);
+ const noz=Cy(.018,.018,1,mat.steel,'y',0,0,0,scene,8);
+ return {m,beam,car,noz}}
+const PP=[ppMachine(X.pp1,false),ppMachine(X.pp2,true)];
+/* buffer conveyor */
+/* reflow oven */
+const OX0=7.5,OX1=17.5,OXC=(OX0+OX1)/2;
+B(10.2,.8,2.0,mat.body,OXC,.4,0);B(10.2,.08,2.02,mat.dark,OXC,.8,0);B(10.2,.75,.06,mat.body,OXC,1.27,-.97);
+const hood=B(10.2,.08,2.0,coverMat,OXC,1.66,0);covers.push(hood);
+B(10.2,.5,.04,mat.glass,OXC,1.2,1.0);
+const zm=[];for(let i=0;i<8;i++){const x=OX0+(i+.5)*1.25,m=i>=6?mat.cool:M(0x2a0c04,{emissive:i===5?0xff3a1a:0xff7a2a,emissiveIntensity:.5+i*.12});
+ B(1.1,.5,.03,m,x,1.2,-.93);const lm=M(0x111111,{emissive:i>=6?0x3aa8ff:0xff7a2a,emissiveIntensity:.9});B(.6,.04,.2,lm,x,1.72,.82);zm.push(lm);
+ if(i%2===0&&i<6)Cy(.14,.14,.6,mat.steel,'y',x,2.0,-.5,scene,14);}
+for(const s of [-1,1]){const xx=s>0?OX1+.3:OX0-.3;B(.6,.8,2.1,mat.body,xx,.4,0);B(.6,.6,2.1,mat.body,xx,1.38,0);}
+B(11.4,.03,1.3,mat.belt,OXC,Y0-.03,0);
+
+/* AOI */
+const aoi=machine(X.aoi,2.2,2.2,2.3,mat.blue);
+const aoiHead=new THREE.Group();scene.add(aoiHead);B(.34,.45,.34,mat.dark,0,0,0,aoiHead);const ringO=add(new THREE.TorusGeometry(.2,.03,8,24),mat.ring,0,-.25,0,aoiHead);ringO.rotation.x=Math.PI/2;
+B(2.1,.1,.12,mat.steel,X.aoi,1.85,.9);B(2.1,.1,.12,mat.steel,X.aoi,1.85,-.9);const aoiBeam=B(.12,.1,1.9,mat.steel,X.aoi,1.85,0);
+/* HMI monitors */
+
+
+/* ---------- instanced boards and parts ---------- */
+const NB=80;
+function IM(g,m,n,cast=true){const o=new THREE.InstancedMesh(g,m,n);o.castShadow=cast;o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(o);return o}
+const gTop=new THREE.PlaneGeometry(1.6,1.1);gTop.rotateX(-Math.PI/2);
+const bodyI=IM(new THREE.BoxGeometry(1.6,.05,1.1),M(0x0c4a2a,{roughness:.6}),NB);
+const topI=IM(gTop,new THREE.MeshStandardMaterial({map:boardTex,roughness:.45}),NB,false);
+const pasteI=IM(gTop,new THREE.MeshStandardMaterial({map:pasteTex,transparent:true,roughness:.9,depthWrite:false}),NB,false);
+const solderI=IM(gTop,new THREE.MeshStandardMaterial({map:solderTex,transparent:true,roughness:.15,metalness:.8,depthWrite:false}),NB,false);
+const pasteMesh=new THREE.Mesh(gTop,new THREE.MeshStandardMaterial({map:pasteTex,transparent:true,roughness:.9,depthWrite:false,clippingPlanes:[pasteClip]}));scene.add(pasteMesh);
+const CM={r:M(0x151515,{roughness:.5}),c:M(0xb48a5a,{roughness:.5}),qfp:M(0x1a1a1a,{roughness:.4}),soic:M(0x1a1a1a,{roughness:.4}),bga:M(0x2f3a36,{roughness:.4}),
+ ecap:M(0x2c4f8f,{roughness:.3,metalness:.4}),conn:M(0xeeeeea,{roughness:.6}),xtal:M(0xc9ced4,{metalness:.8,roughness:.25}),ind:M(0x3a3f42,{roughness:.6})};
+const CI={};for(const k in DIM){const d=DIM[k],g=k==='ecap'?new THREE.CylinderGeometry(d[0]/2,d[0]/2,d[1],16):new THREE.BoxGeometry(...d);g.translate(0,d[1]/2,0);
+ const cnt=COMPS.filter(c=>c.t===k).length*NB+4;CI[k]={im:IM(g,CM[k],cnt),n:0,max:cnt}}
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0);
+function putI(im,i,x,y,z,ry=0){dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(1,1,1);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}
+function addComp(t,x,y,z){const c=CI[t];if(c.n<c.max){putI(c.im,c.n,x,y,z);c.n++}}
+
+/* ---------- machines' head logic ---------- */
+const BTOP=Y0+.05;
+function stationJ(s,T){const t0=STAY(s);const j=Math.floor((T-t0)/TC);return {j,u:T-t0-j*TC}}
+const HOME=V(0,1.75,1.2);
+function feederPos(m,c,x){if(m===2&&['qfp','soic','bga','xtal'].includes(c.t))return V(x-1.25+(c.i%3)*.35,BTOP+.08,-1.15-(c.i%2)*.25);return V(x-1.55+(c.i%10)*.34,BTOP+.12,1.2)}
+function ppState(m,T){const s=m===1?3:4,x=m===1?X.pp1:X.pp2,{j,u}=stationJ(s,T),list=COMPS.filter(c=>c.m===m),d=m===1?D1:D2;
+ const home=V(x,1.75,1.2);if(j<0)return {pos:home,carry:null};
+ const k=Math.floor((u-.3)/d);if(u<.3||k>=list.length)return {pos:home,carry:null,j};
+ const v=(u-.3-k*d)/d,c=list[k],pick=feederPos(m,c,x),place=V(x+c.x,BTOP,c.z),prev=k?V(x+list[k-1].x,BTOP,list[k-1].z):home;
+ const hi=1.5,L=(a,b,t)=>a.clone().lerp(b,E(t));let p;
+ if(v<.3){p=L(prev,pick,v/.3);p.y=hi}else if(v<.4){p=pick.clone();p.y=hi-(hi-pick.y-.02)*Math.sin(Math.PI*(v-.3)/.1)}
+ else if(v<.8){p=L(pick,place,(v-.4)/.4);p.y=hi}else if(v<.9){p=place.clone();const w=(v-.8)/.1;p.y=hi-(hi-place.y-DIM[c.t][1]-.01)*Math.min(1,w*1.7)}else{p=place.clone();p.y=place.y+DIM[c.t][1]+.01+(hi-place.y)*(v-.9)/.1}
+ return {pos:p,carry:v>=.36&&v<.86?c:null,j}}
+function placedN(m,j,T){const s=m===1?3:4,u=T-j*TC-STAY(s),d=m===1?D1:D2,n=m===1?16:9;if(u<0)return 0;return clamp(Math.floor((u-.3-.86*d)/d)+1,0,n)}
+
+/* ---------- state ---------- */
+let st={T:30,speed:1,paused:false,lab:true,cover:false};
+let follow=null,fPos=V(0,0,0),fSt=-1,fProg=0;
+const STN=[{n:'ป้อนบอร์ด',w:6,c:'#9fb0a8',lab:0},{n:'พิมพ์ครีมตะกั่ว',w:6,c:'#c9ced4',lab:1},{n:'ตรวจ SPI',w:6,c:'#5aa8ff',lab:2},{n:'วางชิ้นเล็ก',w:6,c:'#38d39f',lab:3},{n:'วาง IC',w:6,c:'#1f8a5e',lab:4},{n:'รอเข้าเตา',w:6,c:'#6c7a74',lab:5},{n:'เตารีโฟลว์',w:18,c:'#ff7a2a',lab:5},{n:'ตรวจ AOI',w:6,c:'#ffd23f',lab:6},{n:'เก็บบอร์ด',w:1.5,c:'#9fb0a8',lab:7}];
+$('trk').innerHTML=STN.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${s.w};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.n}</div></div>`).join('');
+let ovBoards=[],aoiNG=false,lastSPI=100;
+function update(T){
+ for(const k in CI)CI[k].n=0;
+ let bi=0;const putBoard=(x,y,z,paste,solder,nl1,nl2,clip)=>{if(bi>=NB)return;putI(bodyI,bi,x,y-.025,z);putI(topI,bi,x,y+.0005,z);
+  if(paste&&!solder&&!clip)putI(pasteI,bi,x,y+.001,z);else pasteI.setMatrixAt(bi,Z0);
+  if(solder)putI(solderI,bi,x,y+.0012,z);else solderI.setMatrixAt(bi,Z0);
+  for(const c of COMPS){if((c.m===1&&c.i<nl1)||(c.m===2&&c.i<nl2))addComp(c.t,x+c.x,y+.002,z+c.z)}bi++};
+ const jNow=Math.floor(T/TC);
+ // loader magazine
+ const jn=jNow+1,b=Math.floor(jn/20),s=jn%20,base=BTOP-s*.045;
+ ldMag.position.y=base-.05-.0;for(let k=s;k<20;k++)putBoard(-18,base+k*.045,0,false,false,0,0);
+ // in flight
+ ovBoards=[];pasteMesh.visible=false;let fHas=false;
+ for(let j=Math.max(0,jNow-12);j<=jNow;j++){const p=boardAt(j,T);if(!p||p.st===8&&p.u>=MV-.001)continue;
+  const tP=STAY(1);const tl=T-j*TC;
+  let paste=tl>=tP+2.8,clip=false;if(tl>=tP&&tl<tP+2.8&&tl>=tP+.8){clip=true;const zs=-.6+1.2*(tl-tP-.8)/2;pasteClip.constant=zs;pasteMesh.position.set(p.x,BTOP+.001,p.z);pasteMesh.visible=true}
+  const sol=p.st>6||(p.st===6&&p.x>=MELTX);
+  putBoard(p.x,BTOP,p.z,paste||clip,sol,placedN(1,j,T),placedN(2,j,T),clip);
+  if(p.st===6)ovBoards.push({x:p.x,j});
+  if(follow&&follow.j===j){fPos.set(p.x,BTOP,p.z);fHas=true;fSt=p.st;{const gs=SEG.filter(g=>g.st===p.st);fProg=(p.t-gs[0].t0)/gs.reduce((a,g)=>a+g.dur,0)}}}
+ // unloader magazines
+ const doneN=Math.max(0,Math.floor((T-TEND)/TC)+1);// boards j<doneN have entered
+ const ngDone=ngBefore(doneN),okDone=doneN-ngDone;
+ const mag=(cnt,g,z,ok)=>{const bb=Math.floor(Math.max(0,cnt-1)/20),ss=cnt-bb*20,base2=BTOP-ss*.045;g.position.y=base2-.05;
+  let k=0;for(let j=doneN-1;j>=0&&k<ss;j--){if(isNG(j)===!ok){const slot=ss-1-k;putBoard(X.unl,base2+slot*.045,z,true,true,16,9);k++}}};
+ mag(okDone,ulOK,0,true);mag(ngDone,ulNG,-1.9,false);
+ for(let i=bi;i<NB;i++){bodyI.setMatrixAt(i,Z0);topI.setMatrixAt(i,Z0);pasteI.setMatrixAt(i,Z0);solderI.setMatrixAt(i,Z0)}
+ // printer
+ {const {j,u}=stationJ(1,T);const act=j>=0&&u<4.5;const lw=act?(u<.5?E(u/.5):u<3?1:1-E((u-3)/.5)):0;stencil.position.y=1.25-(1.25-BTOP-.008)*lw;
+  const zs=act&&u>=.8&&u<2.8?-.75+1.5*(u-.8)/2:(act&&u>=2.8?.75:-.75);squee.position.set(X.print,BTOP+.14+.3*(1-lw)+(act&&u>=.8&&u<2.8?0:.15),zs);
+  if(act&&u>=4.2)lastSPI=96+((j*37)%9);}
+ // SPI & AOI heads raster
+ const raster=(s,x,head,beam)=>{const {j,u}=stationJ(s,T);let hx=x,hz=0;if(j>=0&&u>.3&&u<4.2){const v=(u-.3)/3.9,rows=4,r=Math.min(rows-1,Math.floor(v*rows)),w=v*rows-r;hz=-.45+r*.3;hx=x+(r%2?.7-1.4*w:-.7+1.4*w)}head.position.set(hx,1.62,hz);beam.position.x=hx;return {j,u}};
+ raster(2,X.spi,spiHead,spiBeam);const ar=raster(7,X.aoi,aoiHead,aoiBeam);
+ mat.ring.emissiveIntensity=ar.j>=0&&ar.u>.3&&ar.u<4.2?(Math.sin(T*40)>0?1.6:.6):.25;
+ aoiNG=ar.j>=0&&isNG(ar.j)&&ar.u>=3.6;aoi.L[2].emissiveIntensity=aoiNG?(Math.sin(T*12)>0?2:.3):0;aoi.L[0].emissiveIntensity=aoiNG?0:1.2;
+ // pick & place heads
+ PP.forEach((m,idx)=>{const sx=idx?X.pp2:X.pp1,ps=ppState(idx+1,T);m.beam.position.x=ps.pos.x;m.car.position.set(ps.pos.x,2.0,ps.pos.z);
+  const top=1.85,len=Math.max(.05,top-ps.pos.y);m.noz.scale.y=len;m.noz.position.set(ps.pos.x,ps.pos.y+len/2,ps.pos.z);
+  if(ps.carry){const d=DIM[ps.carry.t];addComp(ps.carry.t,ps.pos.x,ps.pos.y-d[1]-.005,ps.pos.z)}});
+ // feeder tray ICs (static stock)
+ for(let a=0;a<3;a++)for(let b2=0;b2<2;b2++)addComp(a===2?'bga':'qfp',X.pp2-1.25+a*.35,BTOP+.08,-1.15-b2*.25);
+ bodyI.instanceMatrix.needsUpdate=topI.instanceMatrix.needsUpdate=pasteI.instanceMatrix.needsUpdate=solderI.instanceMatrix.needsUpdate=true;
+ for(const k in CI){const c=CI[k];for(let i=c.n;i<c.max;i++)c.im.setMatrixAt(i,Z0);c.im.instanceMatrix.needsUpdate=true}
+ // oven zone lamps flicker
+ zm.forEach((m,i)=>m.emissiveIntensity=.8+.2*Math.sin(T*3+i));
+ if(follow){const tl=T-follow.j*TC;if(tl>=TEND){follow.done=true;fSt=8;fProg=1}else if(tl<0){fSt=0;fProg=0}follow.has=fHas}
+}
+
+/* ---------- labels ---------- */
+const LB=[['ป้อนบอร์ด',[-18,2.9,0]],['พิมพ์ครีมตะกั่ว',[X.print,2.9,0]],['ตรวจ SPI',[X.spi,2.8,0]],['วางชิ้นส่วนเล็ก',[X.pp1,3.0,0]],['วาง IC',[X.pp2,3.0,0]],['เตารีโฟลว์ 8 โซน',[OXC,2.8,0]],['ตรวจ AOI',[X.aoi,2.8,0]],['เก็บบอร์ด ผ่าน/ไม่ผ่าน',[X.unl,2.9,-.9]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight,act=follow&&fSt>=0?STN[fSt].lab:-1;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![1,3,5,6].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',i===act)});}
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งสาย',[-8,14,22],[4,.8,0]],['เครื่องพิมพ์ครีม',[-10.4,2.7,2.6],[-12,1,0]],['เครื่องวางชิ้นส่วน',[-.6,3.2,3.4],[-2.5,1,0]],['เตารีโฟลว์',[10,4.5,6],[13,1,0]],['AOI + เก็บบอร์ด',[20,3.6,5],[23,1,-.5]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-14,16,18];t=[4,.8,0];f=1.6}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+/* ---------- controls ---------- */
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCover(v){st.cover=v;$('cover').setAttribute('aria-pressed',v);covers.forEach(c=>c.visible=v)}
+$('cover').addEventListener('click',()=>setCover(!st.cover));
+let fOff=V(1.6,1.4,2.2);
+function stopFollow(){follow=null;fSt=-1;$('follow').setAttribute('aria-pressed',false);$('follow').textContent='ติดตามบอร์ด 1 แผ่น'}
+$('follow').addEventListener('click',()=>{if(follow){stopFollow();return}
+ follow={j:Math.floor(st.T/TC)+1};tw=null;$('follow').setAttribute('aria-pressed',true);$('follow').textContent='เลิกติดตาม';
+ [...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));controls.target.set(-17,1,0);fOff.set(1.6,1.4,2.2);camera.position.copy(controls.target).add(fOff);});
+
+/* ---------- profile chart ---------- */
+const cv=$('prof'),cx=cv.getContext('2d');
+function drawProf(){const dpr=Math.min(devicePixelRatio,2),w=cv.clientWidth,H=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,H);const L=40,R=10,T=12,Bm=26,pw=w-L-R,ph=H-T-Bm,X0=6.5,X1=18.5,Xs=x=>L+(x-X0)/(X1-X0)*pw,Ys=t=>T+(1-t/260)*ph;
+ cx.font='12px "IBM Plex Sans Thai",sans-serif';
+ for(let i=0;i<8;i++){const a=Xs(OX0+i*1.25),b=Xs(OX0+(i+1)*1.25);cx.fillStyle=i%2?'rgba(255,255,255,.03)':'rgba(255,255,255,.06)';cx.fillRect(a,T,b-a,ph);cx.fillStyle='#95a89f';cx.fillText('Z'+(i+1),(a+b)/2-7,H-8)}
+ cx.strokeStyle='#25322d';cx.fillStyle='#95a89f';for(const t of [0,100,150,217,250]){cx.beginPath();cx.moveTo(L,Ys(t));cx.lineTo(L+pw,Ys(t));cx.stroke();cx.fillText(t+'°',4,Ys(t)+4)}
+ cx.strokeStyle='rgba(255,90,58,.6)';cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(L,Ys(217));cx.lineTo(L+pw,Ys(217));cx.stroke();cx.setLineDash([]);
+ cx.fillStyle='rgba(255,90,58,.9)';cx.fillText('ตะกั่วละลาย 217°',L+pw-110,Ys(217)-5);
+ cx.beginPath();for(let x=X0;x<=X1;x+=.05){const p=[Xs(x),Ys(tempAt(x))];x===X0?cx.moveTo(...p):cx.lineTo(...p)}cx.strokeStyle='#ff7a2a';cx.lineWidth=2.5;cx.stroke();cx.lineWidth=1;
+ for(const b of ovBoards){const isF=follow&&follow.j===b.j;cx.beginPath();cx.arc(Xs(b.x),Ys(tempAt(b.x)),isF?8:6,0,7);cx.fillStyle=isF?'#38d39f':'#ffb27f';cx.fill();cx.strokeStyle='#0c1210';cx.lineWidth=2;cx.stroke();cx.lineWidth=1}}
+new ResizeObserver(drawProf).observe(cv);
+
+/* ---------- readouts ---------- */
+function readouts(){const T=st.T,doneN=Math.max(0,Math.floor((T-TEND)/TC)+1),ng=ngBefore(doneN),ok=doneN-ng;
+ let comps=0;const jn=Math.floor(T/TC);for(let j=Math.max(0,jn-6);j<=jn;j++)comps+=placedN(1,j,T)+placedN(2,j,T);comps+=Math.max(0,jn-6)*25;
+ $('cOK').textContent=ok;$('cNG').textContent=ng;$('cComp').textContent=comps.toLocaleString();
+ const f={bph:600,cph:'15,000',yield:doneN?(ok/doneN*100).toFixed(1):'–',spi:lastSPI,peak:245,tal:((MELTX<15.85?(15.85-MELTX):0)/(12/18)).toFixed(1)};
+ for(const x in f)$('f_'+x).textContent=f[x];
+ STN.forEach((s,i)=>{let w=0;if(follow&&fSt>=0)w=i<fSt?100:i>fSt?0:clamp(fProg,0,1)*100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!!follow&&i===fSt)});
+ if(follow){const n=follow.j+1,ng2=isNG(follow.j);$('hTitle').textContent=follow.done?`บอร์ด #${n} ${ng2?'ไม่ผ่าน AOI':'ผ่านแล้ว'}`:`บอร์ด #${n} · ${STN[Math.max(0,fSt)].n}`;
+  $('hSub').textContent=follow.done?(ng2?'เข้าแม็กกาซีนแยกเพื่อส่งซ่อม':'เก็บเข้าแม็กกาซีนพร้อมส่งต่อ'):fSt===6?`อุณหภูมิบอร์ด ≈ ${Math.round(tempAt(fPos.x))} °C`:'กล้องเคลื่อนตามบอร์ด ลากเพื่อหมุนมุมได้';}
+ else{$('hTitle').textContent='600 บอร์ด/ชั่วโมง';$('hSub').textContent='กด "ติดตามบอร์ด 1 แผ่น" เพื่อดูบอร์ดหนึ่งแผ่นตลอดสาย';}
+ drawProf();}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&follow.has&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fPos,.2);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>120){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:75;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCover(!!d.cover);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cover:st.cover,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

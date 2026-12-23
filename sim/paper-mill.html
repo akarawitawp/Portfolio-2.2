@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานกระดาษ 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงงานกระดาษ ก้อนเยื่อลงถังตีเยื่อ ถังพักเยื่อ ไซโคลนทำความสะอาด หัวพ่นเยื่อ ตะแกรงลวดรีดน้ำ ลูกกลิ้งรีดน้ำพร้อมผ้าสักหลาด กระบอกอบไอน้ำสองชั้น ลูกกลิ้งรีดเรียบ ม้วนกระดาษยักษ์ เครนยกม้วน เครื่องกรอตัดเป็นม้วนย่อย ห่อและเรียง (paper machine, fourdrinier, dryer section, reel, winder simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--pan:#181b1f;--ln:#2c3238;--ink:#eef1f4;--mu:#9aa3ad;--acc:#6ab0d8;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c9d3db;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(15,17,19,.84);border:1px solid #3e4650;white-space:nowrap;color:#eef1f4}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#9aa3ad}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#0b0b0b;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#222a30;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:760px){.sg .n{writing-mode:vertical-rl;height:9em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top wrap"><h1>โรงงานกระดาษ</h1><p>ก้อนเยื่อ <i>→</i> ถังตีเยื่อ <i>→</i> ทำความสะอาด <i>→</i> หัวพ่นเยื่อ <i>→</i> ตะแกรงลวด <i>→</i> ลูกกลิ้งรีดน้ำ <i>→</i> กระบอกอบไอน้ำ <i>→</i> รีดเรียบ <i>→</i> ม้วนยักษ์ <i>→</i> กรอตัดเป็นม้วนย่อย</p></header>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle"></b><span id="hSub"></span></div>
+    <div class="cnt">ม้วนยักษ์เสร็จ <b id="cJ">0</b> · ม้วนย่อย <b id="cR">0</b><br>ความชื้นแผ่นกระดาษ <b id="cM">–</b></div>
+  </div>
+</section>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามเยื่อกระดาษ</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ฝาครอบโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+<section class="sec wrap">
+  <h2>เส้นทางของเยื่อกระดาษ</h2>
+  <p class="sub">น้ำเยื่อเข้าเครื่องมีเยื่อแค่ ~1% ที่เหลือคือน้ำ เครื่องกระดาษคือเครื่องเอาน้ำออกยาวหลายสิบเมตร</p>
+  <div class="trk" id="trk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ไม่ใช่ข้อมูลจากโรงงานจริง เวลาและขนาดในโมเดลย่อให้ดูง่าย</p>
+</section>
+
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">เครื่องผลิตกระดาษแบบ Fourdrinier: พ่นน้ำเยื่อบาง ๆ ลงตะแกรง รีดน้ำ อบแห้ง แล้วม้วนเก็บ</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const fmod=(a,b)=>((a%b)+b)%b;
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9d3db);scene.fog=new THREE.Fog(0xc9d3db,70,180);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=1.5;controls.maxDistance=120;
+scene.add(new THREE.HemisphereLight(0xf4f6f8,0x4a4e52,.78));
+const sun=new THREE.DirectionalLight(0xfff6e6,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:22,bottom:-22,near:1,far:110});scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const MB=c=>new THREE.MeshBasicMaterial({color:c});
+const mat={floor:M(0x9aa0a4,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),ss:M(0xd4d9dd,{metalness:.7,roughness:.25}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ white:M(0xeceeee,{roughness:.6}),blue:M(0x2a6fb0,{roughness:.5}),green:M(0x2f8a4a,{roughness:.5}),red:M(0xc0392b,{roughness:.5}),orange:M(0xf07a1a,{roughness:.45,metalness:.2}),
+ grate:M(0x5a6068,{metalness:.5,roughness:.5}),conc:M(0xbdb8ac,{roughness:.9}),glass:new THREE.MeshPhysicalMaterial({color:0xdfeef6,transparent:true,opacity:.22,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ glow:M(0x401000,{emissive:0xff5a10,emissiveIntensity:1.1}),water:new THREE.MeshStandardMaterial({color:0x4a90c0,transparent:true,opacity:.7,roughness:.1})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function dome(r,m,x,y,z,p){const o=add(new THREE.SphereGeometry(r,24,10,0,Math.PI*2,0,Math.PI/2),m,x,y,z,p);return o}
+function cone(r,h,m,x,y,z,p,down=true){const o=add(new THREE.ConeGeometry(r,h,24),m,x,y,z,p);if(down)o.rotation.x=Math.PI;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const FLOWS=[];const UP=V(0,1,0);
+function pipe(pts,r,m,flow){const P=pts.map(p=>V(...p));for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=b.clone().sub(a),L=d.length();if(L<1e-3)continue;
+  const o=add(new THREE.CylinderGeometry(r,r,L,10,1,true),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=false}
+ for(let i=1;i<P.length-1;i++)add(new THREE.SphereGeometry(r*1.15,10,8),m,P[i].x,P[i].y,P[i].z).castShadow=false;
+ if(flow){const f=Object.assign({pl:PL(pts),s:.9,n:8,sp:.8},flow);FLOWS.push(f);return f}}
+function tex(draw,w=128,h=64){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+let _sd=7;const rnd=()=>(_sd=(_sd*16807)%2147483647)/2147483647;
+const beltTex=tex((g,w,h)=>{g.fillStyle='#2b2d30';g.fillRect(0,0,w,h);g.fillStyle='#3a3d40';for(let x=0;x<w;x+=16)g.fillRect(x,0,3,h)});
+const rollTex=tex((g,w,h)=>{g.fillStyle='#8a9096';g.fillRect(0,0,w,h);g.fillStyle='#5a6066';for(let x=0;x<w;x+=12)g.fillRect(x,0,5,h)});
+const MATS=[];
+function belt(x0,x1,y,z,w,speed,t=beltTex,legs=true,ax='x'){const L=Math.abs(x1-x0),tt=t.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);const c=(x0+x1)/2;
+ const g=new THREE.Group();scene.add(g);if(ax==='x')g.position.set(c,0,z);else{g.position.set(z,0,c);g.rotation.y=-Math.PI/2}
+ B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),0,y-.05,0,g);for(const s of [-1,1])B(L,.24,.07,mat.steel,0,y-.08,s*(w/2+.04),g);
+ if(legs)for(let x=-L/2+.4;x<L/2;x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,s*w/2,g);MATS.push({tt,speed:speed*Math.sign(x1-x0)});return g}
+/* robot */
+function makeRobot(p,o={}){const L1=o.L1||1.9,L2=o.L2||1.9,HS=o.HS||1.4,col=o.col||mat.orange;const base=new THREE.Group();base.position.copy(p);scene.add(base);Cy(.45,.55,.4,mat.dark,'y',0,.2,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.4;base.add(tur);Cy(.38,.42,.5,col,'y',0,.25,0,tur,20);B(.42,.55,.5,col,0,.72,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.4;tur.add(sh);Cy(.24,.24,.56,mat.dark,'z',0,0,0,sh,16);B(L1,.28,.3,col,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.19,.19,.42,mat.dark,'z',0,0,0,el,14);B(L2,.2,.22,col,L2/2,0,0,el);Cy(.15,.15,.5,mat.blue,'x',-.2,0,0,el,12);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.11,.11,.26,mat.dark,'z',0,0,0,wr,12);B(.08,.36,.08,mat.steel,0,-.2,0,wr);
+ const tool=new THREE.Group();tool.position.y=-.4;wr.add(tool);const t=o.tool||'grip';
+ if(t==='grip'){B(.5,.1,.3,mat.dark,0,-.05,0,tool);for(const z of [-.12,.12])B(.06,.2,.06,mat.steel,0,-.18,z,tool)}
+ else if(t==='vac'){B(.7,.06,.5,mat.dark,0,-.05,0,tool);for(const x of [-.28,.28])for(const z of [-.18,.18])Cy(.06,.04,.08,M(0x222),'y',x,-.12,z,tool,10)}
+ else if(t==='spray'){Cy(.1,.15,.2,mat.steel,'y',0,-.1,0,tool,14);Cy(.16,.16,.04,mat.ss,'y',0,-.22,0,tool,18)}
+ else if(t==='torch'){Cy(.05,.03,.3,mat.dark,'y',0,-.15,0,tool,10)}
+ return {base,tur,sh,el,wr,tool,p:p.clone(),L1,L2,HS}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;r.tur.rotation.y=Math.atan2(-dz,dx);const rr=Math.hypot(dx,dz),yv=W.y-r.p.y-r.HS,L1=r.L1,L2=r.L2;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const cyl=(r,pt,prev)=>{const dx=pt.x-r.p.x,dz=pt.z-r.p.z;let a=Math.atan2(-dz,dx);if(prev!==undefined){while(a-prev>Math.PI)a-=2*Math.PI;while(a-prev<-Math.PI)a+=2*Math.PI}return [a,Math.hypot(dx,dz),pt.y]};
+function pathAt(r,keys,u,out){let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;const k0=keys[i],k1=keys[i+1];const f=E((u-k0[0])/Math.max(1e-6,k1[0]-k0[0]));
+ let prev;const c=keys.map(k=>{const v=cyl(r,k[1],prev);prev=v[0];return v});const a=lerp(c[i][0],c[i+1][0],f),rr=lerp(c[i][1],c[i+1][1],f);return out.set(r.p.x+Math.cos(a)*rr,lerp(c[i][2],c[i+1][2],f),r.p.z-Math.sin(a)*rr)}
+const TIP=.62;
+/* particles */
+const NP=2000;const PART=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}),NP);PART.frustumCulled=false;scene.add(PART);PART.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0),ov2=V(0,0,0);
+let _n=0;function P(x,y,z,c,s=1){if(_n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();PART.setMatrixAt(_n,dm.matrix);PART.setColorAt(_n,tc.setHex(c));_n++}
+/* instanced item helper */
+function pool(geo,m,n){const im=new THREE.InstancedMesh(geo,m,n);im.castShadow=true;im.frustumCulled=false;scene.add(im);let k=0;const api={im,begin(){k=0},put(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,col){if(k>=n)return;dm.position.set(x,y,z);dm.rotation.set(rx,ry,rz);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(col!==undefined){if(!im.instanceColor)im.setColorAt(0,new THREE.Color());im.setColorAt(k,tc.setHex(col))}k++},end(){for(let i=k;i<n;i++)im.setMatrixAt(i,Z0);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}};return api}
+const fl_=add(new THREE.PlaneGeometry(300,300),M(0x7e868c,{roughness:1}),0,0,0);fl_.rotation.x=-Math.PI/2;fl_.castShadow=false;
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ================= MODEL ================= */
+const DEF_T=80,CUTOK=true;
+const HUD_T='เครื่องผลิตกระดาษ',HUD_S='กด "ติดตามเยื่อกระดาษ" เพื่อดูเยื่อกลายเป็นม้วนกระดาษ',DONE_T='ม้วนกระดาษห่อเสร็จพร้อมส่ง';
+const FOFF=[2,4,9];
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:20,bottom:-20});sun.shadow.camera.updateProjectionMatrix();
+B(80,.04,20,mat.floor,0,.02,0).castShadow=false;
+const W=3.2,VW=2.0,C_PULP=0x9a8a70;
+/* bales + pulper */
+belt(-40,-32.2,1.0,0,1.4,.6);const bales=pool(new THREE.BoxGeometry(1,1,1.1),M(0x8a7a5a,{roughness:1}),8);
+const PUX=-30;Cy(2,2,2.4,CM(0x9aa2aa,{metalness:.4}),'y',PUX,1.2,0,scene,28);const rotor=new THREE.Group();rotor.position.set(PUX,.3,0);scene.add(rotor);Cy(.5,.6,.3,mat.dark,'y',0,0,0,rotor,16);for(let k=0;k<4;k++){const b=B(1.4,.08,.3,mat.steel,.7,.1,0,rotor);b.position.set(Math.cos(k*1.57)*.6,.15,Math.sin(k*1.57)*.6);b.rotation.y=-k*1.57}
+B(1.2,1,1,mat.blue,PUX,.5,2.6);
+Cy(1.4,1.4,3.6,M(0xb8bec4,{metalness:.4}),'y',-25,1.8,-2.5,scene,24);for(let i=0;i<3;i++){Cy(.25,.25,1,mat.ss,'y',-22,2.6,-2.8+i*.7,scene,12);cone(.25,1.2,mat.ss,-22,1.5,-2.8+i*.7)}
+pipe([[PUX+2,.5,0],[-25,.5,-1.1]],.15,mat.steel,{col:C_PULP,n:8,sp:.8});pipe([[-25,.4,-2.5],[-23.5,.4,-2.5],[-23.5,3.2,-2.5],[-22,3.2,-2.5]],.12,mat.steel,{col:C_PULP,n:8,sp:.9});pipe([[-22,.8,-1.3],[-22,.8,0],[-18.8,1.9,0]],.15,mat.steel,{col:0xc8bca8,n:8,sp:.9});
+/* headbox + wire */
+B(1.2,1.4,W+.6,M(0x5a8ab0,{metalness:.3}),-19.2,1.9,0);B(.3,.15,W,mat.dark,-18.5,1.7,0);
+const wireTex=tex((g,w,h)=>{g.fillStyle='#3a7a5a';g.fillRect(0,0,w,h);g.strokeStyle='#5aa07a';for(let x=0;x<w;x+=4){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=4){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}});
+const WX0=-18.3,WX1=-8.2;const wt=wireTex.clone();wt.needsUpdate=true;wt.repeat.set(8,1);const wireTop=B(WX1-WX0,.04,W+.2,new THREE.MeshStandardMaterial({map:wt,roughness:.8}),(WX0+WX1)/2,1.6,0);B(WX1-WX0,.04,W+.2,new THREE.MeshStandardMaterial({map:wt}),(WX0+WX1)/2,.7,0);
+for(const x of [WX0,WX1])Cy(.45,.45,W+.4,mat.ss,'z',x,1.15,0,scene,20);for(let x=WX0+1;x<WX1-.5;x+=1.2)B(.5,.4,W,mat.dark,x,1.35,0);
+B(WX1-WX0,.25,W+.8,mat.water,(WX0+WX1)/2,.2,0);for(let x=WX0;x<WX1+1;x+=3)for(const s of [-1,1])B(.2,1.6,.2,mat.steel,x,.8,s*(W/2+.35));
+/* press */
+const PRX=[-6.6,-5,-3.4];const pRolls=[];PRX.forEach(x=>{const a=Cy(.42,.42,W+.3,M(0x4a4e52,{metalness:.5}),'z',x,2.15,0,scene,22),b=Cy(.42,.42,W+.3,M(0x8a9096,{metalness:.5}),'z',x,1.25,0,scene,22);pRolls.push(a,b);for(const s of [-1,1])B(.4,2.8,.3,mat.blue,x,1.4,s*(W/2+.4))});
+B(4.4,.05,W,M(0x6a6e72),-5,2.65,0);B(4.4,.05,W,M(0x6a6e72),-5,.78,0);
+/* dryers */
+const DN=10,DX0=-1.4,DP=1.45,DR=.62,YB=1.25,YT=3.05;const dCyl=[];
+for(let i=0;i<DN;i++){dCyl.push(Cy(DR,DR,W+.3,M(0xa9b1b8,{metalness:.7,roughness:.3}),'z',DX0+i*DP,YB,0,scene,24));dCyl.push(Cy(DR,DR,W+.3,M(0xa9b1b8,{metalness:.7,roughness:.3}),'z',DX0+i*DP+DP/2,YT,0,scene,24))}
+for(const s of [-1,1])B(DN*DP+1,3.8,.2,s>0?CM(0x3a3e44):mat.dark,DX0+DN*DP/2-.5,2.0,s*(W/2+.5));
+B(DN*DP+1.6,4.6,.1,CM(0xd0d8de),DX0+DN*DP/2-.5,2.4,W/2+1.3);B(DN*DP+1.6,4.6,.1,M(0xd0d8de),DX0+DN*DP/2-.5,2.4,-W/2-1.3);B(DN*DP+1.6,.1,W+2.6,CM(0xd0d8de),DX0+DN*DP/2-.5,4.7,0);
+pipe([[DX0+DN*DP/2,4.7,0],[DX0+DN*DP/2,6.6,0],[DX0+DN*DP/2+3,6.6,-4]],.5,mat.steel);
+/* calender + reel */
+const CLX=15.4;const cRolls=[1.1,1.9,2.7,3.5].map(y=>Cy(.38,.38,W+.3,M(0x8a9096,{metalness:.8,roughness:.2}),'z',CLX,y,0,scene,20));for(const s of [-1,1])B(.5,4.2,.3,mat.blue,CLX,2.1,s*(W/2+.4));
+const RLX=19,RLY=2.4;for(const s of [-1,1])B(.4,2.6,.4,mat.yellow,RLX,1.3,s*(W/2+.5));const drum=Cy(.5,.5,W+.3,mat.steel,'z',RLX-1.2,RLY+.6,0,scene,20);
+const JM=M(0xf2f0ea,{roughness:.8});const jumbos=[0,1].map(()=>{const g=new THREE.Group();scene.add(g);const r=Cy(1,1,W,JM,'z',0,0,0,g,32);Cy(.12,.12,W+1,mat.dark,'z',0,0,0,g,10);g.userData.r=r;return g});
+/* web path */
+const WEB=[[-18.5,1.68,0],[WX1,1.68,0],[PRX[0]-.6,1.7,0]];PRX.forEach(x=>WEB.push([x,1.7,0]));
+for(let i=0;i<DN;i++){WEB.push([DX0+i*DP,YB-DR-.02,0]);WEB.push([DX0+i*DP+DP/2,YT+DR+.02,0])}
+WEB.push([CLX-.6,2.3,0],[CLX,2.3,0],[RLX-1.2,RLY+1.12,0]);
+const webPL=PL(WEB);const webTex=tex((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.fillStyle='rgba(180,180,170,.4)';g.fillRect(rnd()*w,rnd()*h,3,1)}},64,32);
+const wetM=new THREE.MeshStandardMaterial({color:0xb8b4a8,map:webTex,roughness:.9,transparent:true,opacity:.92}),dryM=new THREE.MeshStandardMaterial({color:0xfafaf6,map:webTex,roughness:.85});
+for(let i=0;i<WEB.length-1;i++){const a=V(...WEB[i]),b=V(...WEB[i+1]),d=b.clone().sub(a),L=d.length();if(L<.01)continue;const o=add(new THREE.BoxGeometry(L,.02,W),a.x<-1?wetM:dryM,(a.x+b.x)/2,(a.y+b.y)/2,0);o.quaternion.setFromUnitVectors(V(1,0,0),d.normalize());o.castShadow=false}
+/* crane + winder */
+for(const x of [20,30])for(const s of [-1,1])B(.3,6.2,.3,mat.yellow,x,3.1,s*4);for(const s of [-1,1])B(10.3,.35,.3,mat.yellow,25,6.3,s*4);const bridge=B(.5,.4,8.3,mat.yellow,25,6.1,0);const hook=new THREE.Group();scene.add(hook);B(.1,1,.1,mat.dark,0,.5,0,hook);
+const UWX=25,UWY=1.9;for(const s of [-1,1])B(.4,2.2,.4,mat.blue,UWX,1.1,s*(W/2+.5));B(2.4,.8,1,mat.dark,27.5,.4,-2.6);const knives=[0,1,2,3,4].map(i=>Cy(.18,.18,.02,mat.ss,'z',27.3,1.6,-W/2+i*W/4,scene,16));
+const RW=.72;const smallM=M(0xf2f0ea,{roughness:.8});const smalls=pool(new THREE.CylinderGeometry(1,1,1,24),smallM,40);
+belt(28.5,36,.9,0,3.6,0,rollTex,true);B(1.6,2.2,3.8,CM(0x6ab0d8),32.5,1.4,0);
+B(4,.2,4,M(0xa0763e),38.6,.1,0);
+/* schedule */
+const J=60;const rJ=f=>.35+1.05*f;
+function update(T){
+ // bales
+ bales.begin();const bk=Math.floor(T/8);for(let k=bk-4;k<=bk;k++){const t=T-k*8;const x=-40+t*.6*1.2;if(x<-32.5)bales.put(x,1.5,0);else if(t<16){const u=(x+32.5)/2;if(u<1)bales.put(-32.5+u*1.5,1.5-u*u*1.4,0)}}bales.end();
+ rotor.rotation.y=T*5;for(let j=0;j<30;j++){const a=T*3+j*.7,r=.4+hsh(j)*1.4;P(PUX+Math.cos(a)*r,1.9+Math.sin(T+j)*.1,Math.sin(a)*r,C_PULP,.9)}
+ wt.offset.x=-T*VW/((WX1-WX0)/8);webTex.offset.x=-T*VW*.8;
+ for(let j=0;j<40;j++){const f=fmod(T*1.5+j/40,1);P(lerp(WX0,WX1,hsh(j)),1.55-f*1.2,(hsh(j*3)-.5)*W,0x6ab0e0,.6)}
+ for(let j=0;j<16;j++){const f=fmod(T*2+j/16,1);P(-18.4+f*.4,1.7,(hsh(j)-.5)*W,0xd8d0c0,.8)}
+ pRolls.forEach((r,i)=>r.rotation.y=(i%2?1:-1)*T*VW/.42);dCyl.forEach((c,i)=>c.rotation.y=(i%2?1:-1)*T*VW/DR);cRolls.forEach((c,i)=>c.rotation.y=(i%2?1:-1)*T*VW/.38);drum.rotation.y=-T*VW/.5;
+ for(let j=0;j<30;j++){const f=fmod(T*.5+j/30,1);P(DX0+hsh(j)*DN*DP,YT+.5+f*1.2,(hsh(j*7)-.5)*W,0xeef2f4,1+f*1.5)}
+ // jumbos
+ const k=Math.floor(T/J),u=T-k*J;let ji=0;jumbos.forEach(g=>g.visible=false);
+ {const g=jumbos[fmod(k,2)];g.visible=true;const r=rJ(u/J);g.userData.r.scale.set(r,1,r);g.position.set(RLX,RLY+.6-.5-r+.5+r-.0,0);g.position.set(RLX+(r-.35)*.2,RLY+.6+(.5+r)*0,0);g.position.y=RLY+.6;g.position.x=RLX-1.2+.5+r;g.rotation.z=-T*VW/Math.max(r,.4)}
+ const kp=k-1;let hx=RLX,hy=5,hvis=false;
+ if(kp>=0){const g=jumbos[fmod(kp,2)];g.visible=true;let r,x,y;if(u<6){r=rJ(1);const e=E(u/6);x=lerp(RLX-.7+rJ(1),UWX,e);y=RLY+.6+Math.sin(e*Math.PI)*1.8;hx=x;hy=y+r+.1;hvis=true;g.rotation.z=0}
+  else{const f=clamp((u-6)/(J-12),0,1);r=lerp(rJ(1),.35,f);x=UWX;y=UWY;g.rotation.z=-T*1.5/Math.max(r,.4);hx=lerp(UWX,RLX,clamp((u-6)/4,0,1));hy=5}
+  g.userData.r.scale.set(r,1,r);g.position.set(x,y,0)}
+ bridge.position.x=hx;hook.position.set(hx,hy,0);hook.children[0].scale.y=Math.max(.1,6-hy);hook.children[0].position.y=(6-hy)/2;
+ // small rolls on winder / output
+ smalls.begin();for(let q=0;q<4;q++){const z=-W/2+RW/2+.05+q*(W/4);
+  if(kp>=0&&u>=6&&u<J-6){const f=(u-6)/(J-12);const r=.1+.42*f;smalls.put(28.3,.95+r,z,Math.PI/2,0,0,r,RW,r)}
+  if(kp>=1&&u<6){const e=E(u/6);smalls.put(lerp(28.3,32.5,e),.95+.52,z,Math.PI/2,0,0,.52,RW,.52)}}
+ for(let m=0;m<2;m++){const kk=k-2-m;if(kk<0)continue;const tt=u+m*J;if(tt>J*1.6)continue;for(let q=0;q<4;q++){const idx=kk*4+q,sl=fmod(idx,8);const e=E(tt/4);smalls.put(lerp(32.5,37.6+(sl%2)*1.05,e),lerp(1.47,.75+.08+Math.floor(sl/4)*1.05,e),-1.2+Math.floor(sl/2)%2*1.05+(sl>=4?0:0)+(-.5+sl%2)*0,Math.PI/2,0,0,.52,RW,.52,0xd8e8f0)}}
+ smalls.end();
+ knives.forEach(kn=>kn.rotation.y=T*20);
+}
+/* follow */
+const FPRE=[[0,[[-38,1.6,0],[-32.5,1.6,0],[PUX,1.8,0]],9],[0,[[PUX,1.8,0],[PUX+1,1.4,.8],[PUX-1,1.2,-.6],[PUX+2,.5,0]],6],[1,[[PUX+2,.6,0],[-25,.6,-1.1],[-25,2,-2.5],[-25,.4,-2.5],[-23.5,.4,-2.5],[-23.5,3.2,-2.5],[-22,3.2,-2.5],[-22,.8,-2.5],[-22,.8,0],[-18.8,1.9,0]],12]];
+const SEGT=[];{let t=0;for(const s of FPRE){SEGT.push({stage:s[0],pl:PL(s[1]),t0:t,dur:s[2]});t+=s[2]}}const TP=SEGT.reduce((a,s)=>a+s.dur,0);
+const sAt=x=>{for(let i=0;i<WEB.length;i++)if(WEB[i][0]>=x)return webPL.c[i];return webPL.L};
+const SB=[0,sAt(WX1),sAt(PRX[2]+.1),sAt(CLX-.7),sAt(CLX),webPL.L];
+const ST=[['ก้อนเยื่อ + ถังตีเยื่อ','#9a8a70'],['ถังพัก + ทำความสะอาด','#c8bca8'],['หัวพ่นเยื่อ + ตะแกรงลวด','#3a7a5a'],['ลูกกลิ้งรีดน้ำ','#6a6e72'],['กระบอกอบไอน้ำ','#a9b1b8'],['รีดเรียบ','#8a9096'],['ม้วนยักษ์','#f2f0ea'],['เครนยก + กรอตัด','#f2b600'],['ห่อ + เรียง','#6ab0d8']];
+const STW=[2,2,2,1,3,1,2,2,1];
+const HS=['ก้อนเยื่อละลายในน้ำ ใบพัดตีให้เส้นใยแยกออกจากกัน','เยื่อพักในถัง แล้วผ่านไซโคลนเหวี่ยงทรายและสิ่งสกปรกออก','หัวพ่นเยื่อพ่นน้ำเยื่อบาง ๆ ลงตะแกรงที่วิ่งเร็ว น้ำไหลลอดตะแกรงลงด้านล่าง เส้นใยประสานเป็นแผ่น','ลูกกลิ้งคู่บีบแผ่นเปียกผ่านผ้าสักหลาด รีดน้ำออกจนเหลือ ~50%','แผ่นกระดาษวิ่งคดเคี้ยวผ่านกระบอกเหล็กร้อนด้วยไอน้ำ ระเหยน้ำจนเหลือ ~7%','ลูกกลิ้งเหล็กรีดผิวให้เรียบและความหนาสม่ำเสมอ','กระดาษม้วนเป็นม้วนยักษ์ กว้างเต็มหน้าเครื่อง','เครนยกม้วนยักษ์ไปเครื่องกรอ มีดวงกลมตัดแบ่งเป็นม้วนย่อยตามขนาดที่ลูกค้าสั่ง','ม้วนย่อยถูกห่อและติดฉลาก เรียงรอส่ง'];
+const STLAB={0:[0,1],1:[2,3],2:[4,5],3:[6],4:[7],5:[8],6:[9],7:[10,11],8:[12]};
+function followStart(T){return {t0:T+.5}}
+function followStep(T,f){const t=T-f.t0;if(t<0){f.pos=V(-38,2.2,0);return}
+ if(t<TP){let s=SEGT[0];for(const g of SEGT)if(t>=g.t0)s=g;s.pl.at((t-s.t0)/s.dur,ov);f.pos=ov.clone().setY(ov.y+.5);f.stage=s.stage;f.prog=(t-s.t0)/s.dur;return}
+ const sw=(t-TP)*VW;if(sw<webPL.L){webPL.at(sw/webPL.L,ov);f.pos=ov.clone().setY(ov.y+.5);let i=0;while(i<SB.length-2&&sw>=SB[i+1])i++;f.stage=2+i;f.prog=(sw-SB[i])/(SB[i+1]-SB[i]);return}
+ if(f.k===undefined)f.k=Math.floor((f.t0+TP+webPL.L/VW)/J);const tk=T-f.k*J;
+ if(tk<J){const r=rJ(tk/J);f.pos=V(RLX-.7+r,RLY+.6+r+.4,0);f.stage=6;f.prog=tk/J;return}
+ if(tk<2*J-6){const u=tk-J;const g=jumbos[fmod(f.k,2)];f.pos=g.position.clone().setY(g.position.y+1.6);f.stage=7;f.prog=u/(J-6);return}
+ if(tk<2*J+5){f.pos=V(lerp(28.3,37.6,clamp((tk-2*J+6)/10,0,1)),2.4,0);f.stage=8;f.prog=(tk-2*J+6)/11;return}f.done=true}
+const LB=[['ก้อนเยื่อ',[-37,2.6,0]],['ถังตีเยื่อ',[PUX,3,0]],['ถังพักเยื่อ',[-25,4,-2.5]],['ไซโคลนทำความสะอาด',[-22,3.6,-2.1]],['หัวพ่นเยื่อ',[-19.2,3,0]],['ตะแกรงลวด',[-13,2.3,0]],['ลูกกลิ้งรีดน้ำ',[-5,3.4,0]],['กระบอกอบไอน้ำ',[6,5.3,0]],['ลูกกลิ้งรีดเรียบ',[CLX,4.3,0]],['ม้วนยักษ์',[RLX,4.6,0]],['เครนยกม้วน',[25,7,0]],['เครื่องกรอตัด',[27.5,3.4,0]],['ห่อ + เรียง',[34.5,3,0]]];
+const LBPHONE=[1,5,7,9,11];
+const CAMS=[['ภาพรวมทั้งเครื่อง',[-10,24,30],[0,1.5,0]],['ถังตีเยื่อ',[-34,7,10],[-26,1.5,-1]],['ตะแกรงลวด + รีดน้ำ',[-12,5,9],[-10,1.5,0]],['กระบอกอบ',[6,5,10],[6,2,0]],['ม้วนยักษ์ + กรอตัด',[22,7,12],[25,2,0]]];
+const PHONE0=[[-8,40,36],[0,1.5,0]];
+const FIGS=[['sp','ความเร็วเครื่อง','ม./นาที'],['gsm','น้ำหนักกระดาษ','แกรม/ตร.ม.'],['wd','หน้ากว้างกระดาษ','ม.'],['st','แรงดันไอน้ำกระบอกอบ','bar'],['cons','ความเข้มข้นน้ำเยื่อที่หัวพ่น','%'],['out','กำลังผลิต','ตัน/วัน']];
+function readouts(T){const k=Math.floor(T/J);$('cJ').textContent=k;$('cR').textContent=Math.max(0,(k-1)*4);$('cM').textContent=(7+Math.sin(T*.4)*.3).toFixed(1)+'%';
+ const f={sp:Math.round(1100+Math.sin(T*.2)*10).toLocaleString(),gsm:'80',wd:'6.2',st:(3.5+Math.sin(T*.3)*.1).toFixed(1),cons:'0.8',out:'500'};for(const x in f)$('f_'+x).textContent=f[x]}
+const SPEC=[['ถังตีเยื่อ (Pulper)','#9a8a70','ก้อนเยื่อแห้งหรือกระดาษเก่าละลายในน้ำ ใบพัดหมุนแรงตีให้เส้นใยแยกตัวเป็นน้ำเยื่อข้น'],['หัวพ่นเยื่อ','#5a8ab0','กระจายน้ำเยื่อเจือจางมาก (~1%) ให้สม่ำเสมอเต็มหน้ากว้างเครื่อง ความเร็วพ่นต้องใกล้เคียงความเร็วตะแกรง'],['ตะแกรงลวด','#3a7a5a','ตะแกรงพลาสติกถักวิ่งเป็นวง น้ำไหลลอดและถูกดูดออกด้วยกล่องสุญญากาศ เส้นใยประสานเป็นแผ่นเปียก'],['ส่วนรีดน้ำ','#6a6e72','ลูกกลิ้งคู่กดแผ่นเปียกบนผ้าสักหลาดที่ดูดซับน้ำ เอาน้ำออกด้วยแรงกดถูกกว่าการอบมาก'],['ส่วนอบแห้ง','#a9b1b8','กระบอกเหล็กหล่อ 40–60 ลูกร้อนด้วยไอน้ำ แผ่นกระดาษพันวิ่งสลับบนล่าง ใช้พลังงานมากที่สุดในโรงงาน'],['ม้วนและกรอตัด','#f2f0ea','ม้วนยักษ์หนักหลายสิบตัน เครื่องกรอคลายออกแล้วตัดด้วยมีดวงกลมเป็นม้วนย่อยตามความกว้างที่สั่ง']];
+/* ================= /MODEL ================= */
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+const STWs=typeof STW!=='undefined'?STW:ST.map(()=>1);
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${STWs[i]};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+if(typeof CUTOK==='undefined'||!CUTOK)$('cut').remove();
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?(typeof STLAB!=='undefined'?STLAB[follow.stage]||[]:[]):[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&!LBPHONE.includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+let st={T:DEF_T,speed:1,paused:false,lab:true,cut:true};
+function step(T){MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});_n=0;for(const f of FLOWS){if(f.off)continue;const sp=f.sp/f.pl.L;for(let j=0;j<f.n;j++){f.pl.at((T*sp+j/f.n)%1,tv);P(tv.x,tv.y,tv.z,f.col,f.s)}}
+ update(T);for(let i=_n;i<NP;i++)PART.setMatrixAt(i,Z0);PART.instanceMatrix.needsUpdate=true;PART.instanceColor.needsUpdate=true;
+ if(follow){follow.pos=null;followStep(T,follow);if(follow.pos&&!follow.done){fMark.visible=true;fMark.position.copy(follow.pos);fRing.rotation.z=T*2}else fMark.visible=false}}
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8&&typeof PHONE0!=='undefined'){p=PHONE0[0];t=PHONE0[1];f=1.4}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;if($('cut'))$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+if($('cut'))$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});if(typeof onFollowStop==='function')onFollowStop()}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}follow=followStart(st.T);follow.stage=0;follow.prog=0;tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ step(st.T);const a=camera.aspect<.8?1.5:1;controls.target.copy(follow.pos||V(...CAMS[0][2]));fOff.set(FOFF[0]*a,FOFF[1]*a,FOFF[2]*a);camera.position.copy(controls.target).add(fOff)});
+function hud(){const T=st.T;readouts(T);
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const w=follow.done||i<s?100:i===s?clamp(follow.prog??.5,0,1)*100:0;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  $('hTitle').textContent=follow.done?DONE_T:(follow.title||ST[s][0]);$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS[s]}
+ else{$('hTitle').textContent=HUD_T;$('hSub').textContent=HUD_S}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;step(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){hud();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:DEF_T;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานทอผ้าและเย็บผ้า 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงงานสิ่งทอครบวงจร ฝั่งทอผ้ามีเครื่องทอที่ตะกอขึ้นลง ด้ายพุ่งวิ่งข้าม ฟันหวีตีผ้า และม้วนผ้าโตขึ้น ต่อด้วยสายย้อม อบแห้ง และโต๊ะส่องตรวจผ้า ฝั่งเย็บผ้ามีโต๊ะตัดผ้า CNC และสายเย็บเสื้อยืดทีละขั้น เย็บไหล่ ติดแขน เย็บข้าง ติดคอ เย็บชาย ตรวจ รีดไอน้ำ พับ ใส่ถุง ลงกล่อง ผู้ชมหมุนกล้อง เลือกจุดดู ปรับความเร็ว และติดตามเสื้อหนึ่งตัวได้ (textile weaving mill and garment sewing line simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100f14;--pan:#1a1820;--ln:#2e2b36;--ink:#efedf3;--mu:#a29eac;--acc:#4d7fd6;--thr:#f2b8c6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:74ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>โรงงานทอผ้าและเย็บผ้า</h1>
+  <p>ด้าย <i>→</i> ทอผ้า <i>→</i> ย้อม <i>→</i> อบแห้ง <i>→</i> ตรวจผ้า <i>→</i> ตัด <i>→</i> เย็บไหล่ <i>→</i> ติดแขน <i>→</i> เย็บข้าง <i>→</i> ติดคอ <i>→</i> เย็บชาย <i>→</i> ตรวจ <i>→</i> รีด <i>→</i> พับ <i>→</i> ใส่ถุง <i>→</i> ลงกล่อง</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#17161c;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(14,13,18,.82);border:1px solid #433f4d;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#9a95a5}
+.lab.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(14,13,18,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(14,13,18,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">ทอผ้า + เย็บเสื้อยืด</b><span id="hSub">กด "ติดตามเสื้อ 1 ตัว" เพื่อดูชิ้นผ้ากลายเป็นเสื้อ</span></div>
+    <div class="cnt">ผ้าทอได้ <b id="cFab">0</b> ม. · ชิ้นตัด <b id="cCut">0</b> ชุด<br>เสื้อเสร็จ <b id="cShirt">0</b> ตัว · กล่อง <b id="cBox">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.btn.alt{border-color:var(--thr);color:var(--thr)}
+.btn.alt[aria-pressed=true]{background:var(--thr);color:#2a0f17}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><button class="btn alt" id="follow" aria-pressed="false">ติดตามเสื้อ 1 ตัว</button><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:75ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#29262f;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--thr)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:var(--thr);font-weight:600}
+@media(max-width:600px){.sg .n{writing-mode:vertical-rl;height:7em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของเสื้อหนึ่งตัวในสายเย็บ</h2>
+  <p class="sub">สายเย็บเดินเป็นจังหวะ ทุก 5 วินาทีเสื้อทุกตัวเลื่อนไปสถานีถัดไปพร้อมกัน ของจริงเสื้อยืดใช้เวลาเย็บรวมราว 5–8 นาทีต่อตัว</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ค่าบนหน้าจอโรงงาน (สด)</h2>
+  <p class="sub">ค่าตามจังหวะของแบบจำลอง</p>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง เครื่องทอในโมเดลช้าลงให้มองเห็นการตีด้าย ของจริงเร็วระดับ 600–1,000 ครั้ง/นาที</p>
+</section>
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">โรงงานครบวงจร ตั้งแต่ด้ายฝ้ายจนเป็นเสื้อยืดพร้อมส่ง</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['เครื่องทอผ้า','#e8e4dc','ด้ายยืนหลายพันเส้นคลายจากม้วนด้ายยืน ผ่านตะกอที่ยกด้ายเส้นคู่และเส้นคี่สลับขึ้นลง เปิดช่องให้ด้ายพุ่งวิ่งข้าม แล้วฟันหวีตีด้ายพุ่งให้แน่น',['ทอลายขัด (plain weave)','เครื่องทอลม (air-jet) ~800 ครั้ง/นาที','ผ้าดิบม้วนเข้าม้วนผ้าด้านหน้า']],
+ ['ย้อม อบ และตรวจผ้า','#4d7fd6','ผ้าดิบวิ่งคดเคี้ยวผ่านอ่างสีย้อม ลูกกลิ้งบีบสีส่วนเกิน แล้วเข้าเครื่องอบแห้ง ผ่านโต๊ะไฟส่องหาตำหนิ',['ย้อมต่อเนื่อง ~60 °C','อบแห้ง ~150 °C','ม้วนผ้าสำเร็จส่งไปฝ่ายตัด']],
+ ['ตัดผ้า CNC','#9a8fd0','ปูผ้าซ้อนหลายสิบชั้นบนโต๊ะดูดลม หัวมีดสั่นตัดตามแบบที่วางเรียงไว้ประหยัดผ้า',['ตัดครั้งละ ~50 ชั้น (ของจริง)','ได้ชิ้นตัว หน้า หลัง และแขน มัดเป็นชุด']],
+ ['สายเย็บ','#f2b8c6','แต่ละสถานีทำหนึ่งขั้น: เย็บไหล่ ติดแขน เย็บข้าง ติดคอ เย็บชาย ตรวจและตัดเศษด้าย',['จักรโพ้ง (overlock) และจักรลา (coverstitch)','จังหวะสาย 5 วินาที (จำลอง)']],
+ ['รีด พับ บรรจุ','#c9a26a','รีดด้วยไอน้ำให้ผ้าเรียบ พับตามขนาดมาตรฐาน ใส่ถุง แล้วเรียงลงกล่อง',['กล่องละ 12 ตัว','กล่องเต็มปิดฝาแล้วซ้อนบนพาเลท']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const FIGS=[['ppm','ความเร็วเครื่องทอ (ในโมเดล)','ครั้ง/นาที'],['mph','ผ้าทอได้','ม./ชม.'],['dye','อ่างย้อม','°C'],['dry','เครื่องอบ','°C'],['sph','เสื้อเสร็จ','ตัว/ชม.'],['qc','ผ่านตรวจรอบแรก','%']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+/* ---------- sewing schedule ---------- */
+const TC=5,MV=1;
+const SXS=[-10.5,-8,-4.5,-1,2.5,6,9.5,13,16,19,22];
+const SN=['วางชิ้นผ้า','เย็บไหล่','ติดแขน','เย็บข้าง','ติดคอ','เย็บชายเสื้อ','ตรวจ + ตัดด้าย','รีดไอน้ำ','พับ','ใส่ถุง','ลงกล่อง'];
+const SEG=[];let tt=0;SXS.forEach((x,i)=>{SEG.push({t0:tt,dur:MV,x0:i?SXS[i-1]:-12.5,x1:x,st:i,mv:true});tt+=MV;SEG.push({t0:tt,dur:TC-MV,x0:x,x1:x,st:i});tt+=TC-MV});
+const TOT=tt;
+function shirtAt(j,T){const t=T-j*TC;if(t<0)return null;if(t>=TOT)return {done:true,t:t-TOT};for(const g of SEG)if(t<g.t0+g.dur){const u=(t-g.t0)/g.dur;return {x:g.x0+(g.x1-g.x0)*(g.mv?E(u):0),st:g.st,dw:!g.mv,u:g.mv?-1:t-g.t0,t}}}
+const since=(j,T,s)=>T-j*TC-(s*TC+MV);
+const BOXN=12;
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x17161c);scene.fog=new THREE.Fog(0x17161c,50,110);
+const camera=new THREE.PerspectiveCamera(40,1,.03,260);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1;controls.maxDistance=80;
+scene.add(new THREE.HemisphereLight(0xf2f0f6,0x2a2830,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-8,28,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:16,bottom:-16,near:1,far:80});sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const fillL=new THREE.DirectionalLight(0xcfd8ff,.35);fillL.position.set(20,12,-14);scene.add(fillL);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o));
+const mat={floor:M(0x5b6068,{roughness:.8}),frame:M(0x3d6b5a,{roughness:.5,metalness:.3}),steel:M(0xb4bcc3,{metalness:.7,roughness:.3}),dark:M(0x2a2d33,{roughness:.7}),
+ white:M(0xe9ecee,{roughness:.5}),wood:M(0xb89466,{roughness:.8}),table:M(0xd8d2c4,{roughness:.7}),greige:M(0xe8e2d4,{roughness:.9}),yellow:M(0xf2b600,{roughness:.5}),
+ dye:new THREE.MeshStandardMaterial({color:0x1f4fae,transparent:true,opacity:.85,roughness:.2}),glow:M(0x2a0c04,{emissive:0xff6a1a,emissiveIntensity:.9}),lightbox:M(0x111111,{emissive:0xffffff,emissiveIntensity:1.1}),
+ cloth:M(0x2a4f9a,{roughness:.9,side:THREE.DoubleSide}),card:M(0xc9a26a,{roughness:.85}),bag:new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.3,roughness:.1,depthWrite:false}),
+ glass:new THREE.MeshPhysicalMaterial({color:0xeaf2f8,transparent:true,opacity:.15,roughness:.05,depthWrite:false,side:THREE.DoubleSide})};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+/* floor */
+const fl=add(new THREE.PlaneGeometry(180,180),mat.floor,0,0,0);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+const grid=new THREE.GridHelper(100,100,0x6a7078,0x636970);grid.position.y=.003;scene.add(grid);
+{const g=M(0x3d6b5a,{roughness:.8});for(const z of [-2,2]){const o=B(56,.01,.12,g,2,.006,z);o.castShadow=false}}
+/* fabric textures */
+function wovenTex(bg,fg){const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,64,64);g.strokeStyle=fg;g.lineWidth=1;
+ for(let i=0;i<64;i+=4){g.globalAlpha=.5;g.beginPath();g.moveTo(i+.5,0);g.lineTo(i+.5,64);g.stroke();g.globalAlpha=.35;g.beginPath();g.moveTo(0,i+2.5);g.lineTo(64,i+2.5);g.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+const greigeTex=wovenTex('#ece6d8','#b9b09c');
+/* ---------- looms (row A, z=-6) ---------- */
+const LZ=-6.5,LOOMX=[-21,-17.5,-14];
+const looms=LOOMX.map((x,i)=>{const g=new THREE.Group();g.position.set(x,0,LZ);scene.add(g);
+ for(const s of [-1,1]){B(.15,1.4,2.2,mat.frame,s*1.35,.7,0,g);}B(2.85,.15,.15,mat.frame,0,1.45,-1.0,g);B(2.85,.15,.15,mat.frame,0,.2,.8,g);
+ const wb=Cy(.28,.28,2.5,mat.greige,'x',0,.55,-1.0,g,24);Cy(.08,.08,2.7,mat.steel,'x',0,.55,-1.0,g,10);
+ Cy(.06,.06,2.6,mat.steel,'x',0,1.05,-.85,g,10);Cy(.07,.07,2.6,mat.steel,'x',0,1.0,.55,g,10);
+ const hA=B(2.4,.5,.03,mat.dark,0,1.05,-.25,g),hB=B(2.4,.5,.03,mat.dark,0,1.05,-.15,g);
+ const reed=new THREE.Group();g.add(reed);B(2.4,.3,.04,mat.steel,0,1.05,0,reed);B(2.4,.06,.08,mat.frame,0,.88,0,reed);
+ const rap=B(.6,.03,.04,mat.yellow,0,1.0,.2,g);
+ const cr=Cy(.15,.15,2.3,new THREE.MeshStandardMaterial({map:greigeTex,roughness:.9}),'x',0,.45,.75,g,24);
+ const clothM=new THREE.MeshStandardMaterial({map:greigeTex.clone(),roughness:.9});clothM.map.needsUpdate=true;clothM.map.repeat.set(10,2);
+ const cloth=add(new THREE.PlaneGeometry(2.3,.28),clothM,0,1.0,.42,g);cloth.rotation.x=-Math.PI/2;cloth.castShadow=false;
+ const drop=add(new THREE.PlaneGeometry(2.3,.5),clothM,0,.78,.62,g);drop.rotation.x=-.25;drop.castShadow=false;
+ // warp threads
+ const N=48,pos=new Float32Array(N*3*2*3);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xf4efe2}));g.add(lines);
+ B(1.0,.9,.8,mat.dark,1.9,.45,.2,g);B(.06,.4,.5,M(0x0a1a14,{emissive:0x46c08a,emissiveIntensity:.5}),1.4,.95,.2,g);
+ return {g,wb,hA,hB,reed,rap,cr,clothM,pos,geo,N,ph:i*.7}});
+// creel of cones behind looms
+for(let i=0;i<24;i++)Cy(.07,.12,.3,M(0xf4efe2,{roughness:.9}),'z',-23.6+(i%12)*.5,.8+Math.floor(i/12)*.5,LZ-2.4,scene,12);B(6.2,.06,.1,mat.steel,-20.9,.65,LZ-2.45);B(6.2,.06,.1,mat.steel,-20.9,1.15,LZ-2.45);
+/* ---------- dye range ---------- */
+const RP=[[-9.8,.85],[-9,1.9],[-8.1,.35],[-7.3,1.9],[-6.5,.35],[-5.7,1.9],[-5.0,1.35],[-4.6,1.35],[-4.1,1.9],[3.8,1.9],[4.6,1.6],[5.8,2.5],[6.6,1.0],[7.4,.85]];
+const DZ=LZ;
+// ribbon geometry with vertex colors
+{const pts=RP.map(p=>V(p[0],p[1],DZ));const W=.9,posA=[],uvA=[],colA=[],idx=[];let s=0;const cw=new THREE.Color(0xece6d8),cb=new THREE.Color(0x2a4f9a);
+ pts.forEach((p,i)=>{if(i)s+=p.distanceTo(pts[i-1]);const dyed=clamp((p.x+8.5)/1.5,0,1);const c=cw.clone().lerp(cb,dyed);for(const e of [-1,1]){posA.push(p.x,p.y,p.z+e*W/2);uvA.push(e>0?1:0,s);colA.push(c.r,c.g,c.b)}
+  if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(posA,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));g.setAttribute('color',new THREE.Float32BufferAttribute(colA,3));g.setIndex(idx);g.computeVertexNormals();
+ const t=wovenTex('#ffffff','#9a9a9a');t.repeat.set(4,3);var webTex=t;add(g,new THREE.MeshStandardMaterial({map:t,vertexColors:true,side:THREE.DoubleSide,roughness:.85}),0,0,0).castShadow=false;}
+RP.forEach(([x,y],i)=>{if(i&&i<RP.length-1)Cy(.09,.09,1.05,mat.steel,'z',x,y,DZ,scene,12)});
+const roll0=Cy(.35,.35,1.0,new THREE.MeshStandardMaterial({map:greigeTex,roughness:.9}),'z',-10.2,.85,DZ,scene,24);const roll1=Cy(.3,.3,1.0,mat.cloth,'z',7.8,.85,DZ,scene,24);
+B(3.2,.8,1.3,new THREE.MeshStandardMaterial({color:0x8a9099,metalness:.6,roughness:.4,transparent:true,opacity:.55}),-7.3,.4,DZ);
+const tr=B(3.1,.02,1.2,mat.dye,-7.3,.72,DZ);tr.castShadow=false;
+B(8,2.4,1.6,mat.white,0,1.7,DZ);B(8.02,.2,1.62,mat.dark,0,2.95,DZ);B(7.6,.5,.04,mat.glow,0,1.6,DZ+.81);for(let i=0;i<3;i++)Cy(.2,.2,.8,mat.steel,'y',-2.5+i*2.5,3.4,DZ-.4,scene,14);
+B(1.4,1.2,.05,mat.lightbox,5.25,2.0,DZ-.55).rotation.y=0;{const lb=B(1.5,.05,1.1,mat.lightbox,5.2,2.02,DZ);lb.rotation.z=-.65;lb.position.set(5.15,2.0,DZ);lb.castShadow=false;}
+B(1.0,1.6,1.0,mat.white,-8.9,.8,DZ-1.6);B(.9,.04,.9,mat.dye,-8.9,1.62,DZ-1.6);
+/* fabric roll cart to cutting */
+const cart=new THREE.Group();scene.add(cart);B(1.4,.1,1.1,mat.steel,0,.4,0,cart);for(const [x,z] of [[-.6,-.45],[.6,-.45],[-.6,.45],[.6,.45]])Cy(.08,.08,.06,mat.dark,'z',x,.08,z,cart,10);B(.06,.35,1.1,mat.steel,.0,.2,0,cart).position.y=.25;
+Cy(.3,.3,1.0,mat.cloth,'z',0,.8,0,cart,20);
+
+/* ---------- cutting (row B) ---------- */
+const RZ=6;
+const CTX=-16;
+B(6,.85,2.6,mat.white,CTX,.43,RZ);B(6,.04,2.6,M(0x2a2d33,{roughness:.9}),CTX,.87,RZ);
+const layers=B(5.4,.12,2.2,mat.cloth,CTX,.95,RZ);
+for(const s of [-1,1])B(6.2,.12,.12,mat.steel,CTX,1.6,RZ+s*1.4);
+const cBeam=B(.2,.2,2.9,mat.yellow,CTX,1.6,RZ);const cHead=new THREE.Group();scene.add(cHead);B(.3,.35,.3,mat.dark,0,0,0,cHead);const knife=B(.03,.35,.08,mat.steel,0,-.3,0,cHead);
+for(const s of [-1,1])for(const e of [-1,1])B(.12,.75,.12,mat.steel,CTX+e*2.9,1.2,RZ+s*1.4);
+// shirt piece shapes (lying in xz plane; shirt length along z, collar toward -z)
+function shp(pts){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));const g=new THREE.ShapeGeometry(s,8);g.rotateX(Math.PI/2);return g}
+const gBody=shp([[-.32,-.5],[-.12,-.55],[-.08,-.47],[0,-.44],[.08,-.47],[.12,-.55],[.32,-.5],[.33,-.32],[.32,.52],[-.32,.52],[-.33,-.32]]);
+const gSleeve=shp([[0,-.06],[.27,-.17],[.36,.07],[0,.2]]);
+const outline=[[-.32,-.5],[-.12,-.55],[0,-.44],[.12,-.55],[.32,-.5],[.62,-.6],[.7,-.36],[.33,-.24],[.32,.52],[-.32,.52],[-.33,-.24],[-.7,-.36],[-.62,-.6]];
+// layout pieces on cutting table
+const cutPieces=[];for(let i=0;i<4;i++){const b=add(gBody,M(0x7fa6ea,{roughness:.9,side:THREE.DoubleSide}),CTX-2+i*1.2,1.02,RZ-.2);b.visible=false;cutPieces.push(b)}
+const bundle=new THREE.Group();bundle.position.set(-12.2,0,RZ+.2);scene.add(bundle);B(1.2,.6,1.0,mat.steel,0,.3,0,bundle);const bStack=B(.7,1,.9,mat.cloth,0,.65,0,bundle);
+/* ---------- sewing line ---------- */
+B(36,.08,1.6,mat.table,5.8,.8,RZ);for(let x=-12;x<24;x+=2.4)for(const s of [-1,1])B(.08,.76,.08,mat.steel,x,.38,RZ+s*.7);
+B(36,.03,.5,mat.dark,5.8,.85,RZ);
+const MACH=[];
+for(let i=1;i<=6;i++){const x=SXS[i],g=new THREE.Group();g.position.set(x,.84,RZ-.75);scene.add(g);
+ B(.25,.08,.5,mat.white,-.35,.04,0,g);B(.12,.45,.2,mat.white,-.45,.3,0,g);B(.7,.14,.2,mat.white,-.1,.5,0,g);B(.14,.3,.2,mat.white,.22,.4,0,g);
+ const nb=Cy(.012,.012,.25,mat.steel,'y',.22,.2,.12,g,6);const sp=Cy(.05,.05,.1,M(0xf2b8c6),'y',-.3,.65,0,g,12);Cy(.012,.012,.25,mat.steel,'y',-.3,.55,0,g,6);
+ B(.04,.04,.04,M(0x111111,{emissive:0x46c08a,emissiveIntensity:1}),-.05,.55,.11,g);MACH.push({g,nb,sp,x});}
+// QC lamp, press, folder, bagger, cartons
+B(.06,1.2,.06,mat.steel,SXS[6],1.4,RZ-.6);const qLamp=B(.9,.04,.3,mat.lightbox,SXS[6],2.0,RZ-.3);
+const press=new THREE.Group();press.position.set(SXS[7],0,RZ);scene.add(press);B(.3,1.4,.3,mat.white,0,1.5,-.75,press);B(.3,.2,.9,mat.white,0,2.15,-.35,press);
+const ironP=B(.9,.12,1.1,mat.steel,SXS[7],1.6,RZ);const steam=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false}),40);steam.frustumCulled=false;scene.add(steam);
+const folder=[B(.35,.02,1.0,mat.steel,SXS[8]-.45,.88,RZ),B(.35,.02,1.0,mat.steel,SXS[8]+.45,.88,RZ)];
+B(1.2,1.2,1.0,mat.white,SXS[9],1.45,RZ-.2);B(1.22,.12,1.02,M(0x4d7fd6),SXS[9],2.05,RZ-.2);
+const carton=new THREE.Group();carton.position.set(SXS[10],.84,RZ);scene.add(carton);B(1.0,.02,.9,mat.card,0,.01,0,carton);for(const [w,d,x,z] of [[1.0,.02,0,.45],[1.0,.02,0,-.45],[.02,.9,.5,0],[.02,.9,-.5,0]])B(w,.7,d,mat.card,x,.35,z,carton);
+const fullBoxes=[];for(let i=0;i<8;i++){const b=B(1.0,.72,.9,mat.card,0,0,0);b.visible=false;fullBoxes.push(b)}
+B(2.4,.15,2.0,mat.wood,25,.08,RZ);
+/* shirts pool */
+const shirtMat=M(0x2a4f9a,{roughness:.9,side:THREE.DoubleSide});const backMat=M(0x234487,{roughness:.9,side:THREE.DoubleSide});
+const ribMat=M(0x1d3b77,{roughness:.8});
+const shirts=[];
+for(let i=0;i<22;i++){const g=new THREE.Group();scene.add(g);const flat=new THREE.Group();g.add(flat);
+ const back=add(gBody,backMat,0,.005,0,flat),front=add(gBody,shirtMat,0,.012,0,flat);
+ const sl=[];for(const s of [-1,1]){const pv=new THREE.Group();pv.position.set(s*.33,.016,-.27);flat.add(pv);const m=add(gSleeve,shirtMat,0,0,0,pv);m.scale.x=s;sl.push({pv,m,s})}
+ const collar=add(new THREE.TorusGeometry(.1,.018,6,20,Math.PI),ribMat,0,.02,-.47,flat);collar.rotation.x=Math.PI/2;collar.rotation.z=Math.PI;
+ const hem=B(.64,.006,.04,ribMat,0,.018,.49,flat);const tag=B(.06,.006,.04,M(0xffffff),0,.02,-.4,flat);
+ const folded=B(.42,.09,.52,shirtMat,0,.045,0,g);const bag=B(.46,.12,.56,mat.bag,0,.06,0,g);bag.castShadow=false;
+ shirts.push({g,flat,back,front,sl,collar,hem,tag,folded,bag})}
+
+/* ---------- labels ---------- */
+const LB=[['เครื่องทอผ้า',[-17.5,2.2,LZ]],['ด้ายยืน',[-21,1.9,LZ-2.4]],['อ่างย้อม',[-7.3,2.6,DZ]],['เครื่องอบแห้ง',[0,3.6,DZ]],['โต๊ะส่องตรวจผ้า',[5.4,3.1,DZ]],['ตัดผ้า CNC',[CTX,2.3,RZ]],
+ ['เย็บไหล่',[SXS[1],2.0,RZ-.6]],['ติดแขน',[SXS[2],2.0,RZ-.6]],['เย็บข้าง',[SXS[3],2.0,RZ-.6]],['ติดคอ',[SXS[4],2.0,RZ-.6]],['เย็บชาย',[SXS[5],2.0,RZ-.6]],['ตรวจคุณภาพ',[SXS[6],2.4,RZ-.3]],['รีดไอน้ำ',[SXS[7],2.6,RZ]],['พับ',[SXS[8],1.6,RZ]],['ใส่ถุง',[SXS[9],2.5,RZ-.2]],['ลงกล่อง',[SXS[10],2.0,RZ]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);let follow=null,fPos=V(0,0,0),fSt=-1,fProg=0;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight,act=follow&&fSt>=1?fSt+5:-1;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=(w<600||camI===0)&&!follow&&![0,2,3,5,8,12,15].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',i===act)});}
+const STN=SN.map((n,i)=>({n,w:TC,c:['#9a8fd0','#f2b8c6','#e89ab0','#d97a98','#c75a84','#b04070','#ffd23f','#cfd6dc','#c9a26a','#a6b8d0','#b08a56'][i]}));
+$('trk').innerHTML=STN.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${s.w};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.n}</div></div>`).join('');
+
+/* ---------- state ---------- */
+let st={T:80,speed:1,paused:false,lab:true};
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0);
+const PPS=2.2;// picks per second in model
+function update(T){
+ // looms
+ looms.forEach(L=>{const th=(T*PPS+L.ph)*Math.PI*2,sh=.09*Math.sin(th);L.hA.position.y=1.05+sh;L.hB.position.y=1.05-sh;
+  const beat=Math.max(0,Math.cos(th*2))**6;L.reed.position.z=.15+.12*beat;L.rap.position.x=1.0*Math.sin(th);
+  L.clothM.map.offset.y=(-T*.08)%1;L.cr.rotation.x=T*.3;const cyc=(T*.004)%1;L.cr.scale.set(1+cyc*.8,1,1+cyc*.8);L.wb.scale.set(1-cyc*.4,1,1-cyc*.4);
+  const p=L.pos;let o=0;for(let i=0;i<L.N;i++){const x=-1.15+i*2.3/(L.N-1),hy=1.05+(i%2?sh:-sh);const pts=[[x,.55+.28*(1-cyc*.4),-1.0+.0],[x,1.05,-.85],[x,hy,-.2],[x,1.0,.3]];
+   for(let s=0;s<3;s++){p.set(pts[s],o);p.set(pts[s+1],o+3);o+=6}}L.geo.attributes.position.needsUpdate=true;});
+ webTex.offset.y=(-T*.25)%1;roll0.rotation.y=0;
+ // cutting cycle 15s
+ const cp=(T%15)/15;const outlineT=cp<.85?cp/.85:1;const k=Math.floor(outlineT*outline.length*4),pi=Math.floor(k/outline.length),u=(outlineT*outline.length*4)%1;
+ const a=outline[k%outline.length],b=outline[(k+1)%outline.length];const ox=CTX-1.8+pi*1.2,ox2=RZ-.2;
+ cHead.position.set(ox+a[0]+(b[0]-a[0])*u,1.45,ox2+(a[1]+(b[1]-a[1])*u));cBeam.position.x=cHead.position.x;knife.position.y=-.3+.04*Math.sin(T*60);
+ cutPieces.forEach((c,i)=>{c.visible=cp<.95&&i<pi+(u>.98?1:0);c.position.set(CTX-1.8+i*1.2,1.02,RZ-.2)});
+ layers.scale.y=1;bStack.scale.y=.2+.8*((T/15)%4)/4;bStack.position.y=.35+.65*bStack.scale.y/2+.3;
+ // cart shuttle between dye end and cutting
+ const cc=(T%20)/20;const cx=cc<.5?7.8-19.8*E(cc*2):-12+19.8*E((cc-.5)*2);cart.position.set(cx,0,0);
+ // sewing machines
+ const jIn=Math.floor(T/TC);
+ MACH.forEach((m,i)=>{const j=Math.floor((T-((i+1)*TC+MV))/TC),u=T-j*TC-((i+1)*TC+MV),act=j>=0&&u>.3&&u<3.7;m.nb.position.y=.2-(act?.06*Math.abs(Math.sin(T*40)):0);m.sp.rotation.y+=act?.6:0});
+ // shirts
+ shirts.forEach(s=>s.g.visible=false);let fHas=false;let qOn=false,pressOn=false,foldU=0;
+ for(let j=Math.max(0,jIn-14);j<=jIn;j++){const P=shirtAt(j,T);if(!P)continue;const S=shirts[j%22];
+  let x,y=.86,z=RZ,show=true;
+  if(P.done){const t=P.t;const bi=j%BOXN,bx=Math.floor(j/BOXN);const full=(bx+1)*BOXN-1;const fullT=full*TC+TOT;
+   if(T>fullT+2)show=false;else{x=SXS[10];y=.86+.02+bi*.055;z=RZ}}
+  else x=P.x;
+  if(!show)continue;S.g.visible=true;S.g.position.set(x,y,z);
+  const sin=s=>since(j,T,s);
+  // sleeves: before st2 lie beside, then move into place
+  const sv=E((sin(2)-.5)/2.2);S.sl.forEach(o=>{const bx=o.s*(.33+.35*(1-sv)),bz=-.27+.15*(1-sv);o.pv.position.set(bx,.016,bz);o.pv.rotation.z=0});
+  S.back.position.z=sin(1)>.3?0:.12*(1-E(sin(0)/2));
+  S.collar.visible=sin(4)>2;S.hem.visible=sin(5)>2.2;S.tag.visible=sin(6)>2;
+  // fold at station 8
+  const fu=sin(8);let fold=fu<0?0:clamp((fu-.3)/2.6,0,1);
+  S.flat.visible=fold<.999;S.folded.visible=fold>=.999;
+  if(fold>0&&fold<1){S.sl.forEach(o=>{o.pv.rotation.z=-o.s*Math.PI*E(fold*2)});S.flat.scale.set(1-.35*E(fold*2-1),1,1-.5*E(fold*2-1));S.flat.position.y=.01*fold}else S.flat.scale.set(1,1,1);
+  S.bag.visible=sin(9)>2.2;
+  if(P.st===6&&P.dw)qOn=true;if(P.st===7&&P.dw&&P.u>.4&&P.u<3.2)pressOn=true;if(P.st===8&&P.dw)foldU=fold;
+  if(follow&&follow.j===j){fPos.set(x,y+.2,z);fHas=true;fSt=P.done?10:P.st;fProg=P.done?1:(P.dw?P.u/(TC-MV):0);if(P.done&&P.t>.5)follow.boxed=true}}
+ qLamp.material.emissiveIntensity=qOn?2:.6;ironP.position.y=pressOn?.98:1.6;
+ for(let i=0;i<40;i++){if(!pressOn){steam.setMatrixAt(i,Z0);continue}const f=(T*1.2+i*.083)%1;dm.position.set(SXS[7]+Math.sin(i*2.1)*.5,1.1+f*1.2,RZ+Math.cos(i*1.3)*.4);dm.scale.setScalar(.6+f*1.8);dm.rotation.set(0,0,0);dm.updateMatrix();steam.setMatrixAt(i,dm.matrix)}steam.instanceMatrix.needsUpdate=true;
+ folder.forEach((f,i)=>{f.rotation.z=(i?1:-1)*Math.PI*.9*Math.sin(Math.PI*clamp(foldU*2,0,1))});
+ // cartons
+ const doneN=Math.max(0,Math.floor((T-TOT)/TC)+1),boxes=Math.floor(doneN/BOXN);
+ fullBoxes.forEach((b,i)=>{const n=boxes-1-i;b.visible=n>=0&&i<8;const lv=i%4,c=Math.floor(i/4)%2;b.position.set(24.5+c*1.05-.5,.15+.36+lv*.72,RZ)});
+ if(follow){follow.has=fHas;if(!fHas&&T>follow.j*TC+TOT+2)follow.done=true}
+}
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งโรงงาน',[-8,22,28],[1,0,0]],['เครื่องทอผ้า',[-15.6,2.6,-3.3],[-17.5,1,LZ]],['ย้อม + อบ + ตรวจ',[-9,5,-.8],[-4,1.3,DZ]],['ตัดผ้า CNC',[-16,5.5,10.5],[-16,1,RZ]],['สายเย็บ',[-1,3.5,10.5],[-2.5,1,RZ]],['รีด พับ บรรจุ',[16,3.5,10.5],[17,1,RZ]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-12,30,24];t=[1,0,0];f=1.6}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+/* ---------- controls ---------- */
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+let fOff=V(1.2,1.6,2.4);
+function stopFollow(){follow=null;fSt=-1;$('follow').setAttribute('aria-pressed',false);$('follow').textContent='ติดตามเสื้อ 1 ตัว'}
+$('follow').addEventListener('click',()=>{if(follow){stopFollow();return}
+ follow={j:Math.floor(st.T/TC)+1};tw=null;$('follow').setAttribute('aria-pressed',true);$('follow').textContent='เลิกติดตาม';
+ [...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));controls.target.set(-12.5,1,RZ);fOff.set(1.2,1.6,2.4);camera.position.copy(controls.target).add(fOff);});
+
+/* ---------- readouts ---------- */
+function readouts(){const T=st.T,doneN=Math.max(0,Math.floor((T-TOT)/TC)+1);
+ $('cFab').textContent=(T*.004*3*12).toFixed(1);$('cCut').textContent=Math.floor(T/15)*4;$('cShirt').textContent=doneN;$('cBox').textContent=Math.floor(doneN/BOXN);
+ const f={ppm:Math.round(PPS*60),mph:'120',dye:(60+Math.sin(T*.3)*.5).toFixed(1),dry:Math.round(150+Math.sin(T*.4)*2),sph:Math.round(3600/TC),qc:'98.5'};for(const x in f)$('f_'+x).textContent=f[x];
+ STN.forEach((s,i)=>{let w=0;if(follow&&fSt>=0)w=follow.done||follow.boxed?100:i<fSt?100:i>fSt?0:clamp(fProg,0,1)*100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!!follow&&i===fSt&&!follow.done&&!follow.boxed)});
+ if(follow){const n=follow.j+1;$('hTitle').textContent=follow.done||follow.boxed?`เสื้อตัวที่ ${n} อยู่ในกล่องแล้ว`:`เสื้อตัวที่ ${n} · ${fSt>=0?SN[fSt]:''}`;$('hSub').textContent=follow.done||follow.boxed?`กล่องที่ ${Math.floor(follow.j/BOXN)+1}`:'กล้องเคลื่อนตามเสื้อ ลากเพื่อหมุนมุมได้'}
+ else{$('hTitle').textContent='ทอผ้า + เย็บเสื้อยืด';$('hSub').textContent='กด "ติดตามเสื้อ 1 ตัว" เพื่อดูชิ้นผ้ากลายเป็นเสื้อ'}}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&follow.has&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fPos,.2);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>130){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:80;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

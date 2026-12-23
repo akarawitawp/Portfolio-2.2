@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สายการผลิตโต๊ะพลาสติก 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของสายการผลิตโต๊ะพลาสติกด้วยการฉีดขึ้นรูป ตั้งแต่ถังป้อนเม็ด สกรูฟีดในกระบอกร้อน แม่พิมพ์และชุดล็อก หุ่นยนต์หยิบชิ้นงาน สายพานลำเลียง ไปจนถึงบรรจุกล่องและเรียงพาเลท ผู้ชมหมุนมุมกล้อง เลือกจุดดู ปรับความเร็ว และเปิดมุมผ่าเพื่อดูสกรูและการฉีดเข้าแม่พิมพ์ได้ หน้าตาแบบโรงงานยามกลางคืน พื้นเทาเข้ม เครื่องจักรสีขาวน้ำเงิน ชิ้นส่วนเคลื่อนที่สีเหลือง เหมือนซิมูเลชันวิศวกรรมการผลิต (injection molding line simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--pan:#171c22;--ln:#2a313a;--ink:#e8ecf0;--mu:#9aa5b1;--acc:#f2b600;--hot:#ff7a1a;--blue:#3d8fd1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.01em}
+.top p{color:var(--mu);margin-top:8px;max-width:62ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>สายการผลิตโต๊ะพลาสติก</h1>
+  <p>เม็ดพลาสติก <i>→</i> ถังป้อน <i>→</i> สกรูหลอม <i>→</i> ฉีดเข้าแม่พิมพ์ <i>→</i> หุ่นยนต์หยิบ <i>→</i> สายพาน <i>→</i> บรรจุกล่อง <i>→</i> พาเลท</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#15191e;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(14,17,21,.8);border:1px solid #3b444e;white-space:nowrap;color:#e8ecf0}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#8b96a2}
+.lab.on{background:var(--acc);color:#15181b;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(14,17,21,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;top:12px;padding:8px 12px;background:rgba(14,17,21,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:17px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="stName">ปิดแม่พิมพ์</b><span id="stTime">รอบที่ 1 · 0.0 / 11.8 วินาที</span></div>
+    <div class="cnt">ผลิตแล้ว <b id="cProd">0</b> ตัว<br>ลงกล่อง <b id="cBox">0</b> · พาเลท <b id="cPal">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0}
+.grp{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#15181b;border-color:var(--acc);font-weight:600}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu);margin-right:2px}
+#stDesc{color:var(--mu);padding-bottom:6px;max-width:75ch}
+</style>
+<section class="wrap">
+  <div class="bar">
+    <div class="cams scroll" id="cams"></div>
+  </div>
+  <p id="stDesc"></p>
+  <div class="bar">
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl" style="align-self:center">ความเร็ว</span></div>
+    <div class="grp">
+      <button class="btn" id="cut" aria-pressed="true">มุมผ่า (เห็นสกรู/แม่พิมพ์)</button>
+      <button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:18px}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#262d35;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--acc)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg .s{font-size:13px;white-space:nowrap;color:var(--mu);font-variant-numeric:tabular-nums}
+.sg.on .n{color:var(--acc);font-weight:600}
+</style>
+<section class="sec wrap">
+  <h2>หนึ่งรอบฉีด 11.8 วินาที (เร่งให้ดูง่าย)</h2>
+  <p class="sub">ความยาวแต่ละช่องคือสัดส่วนเวลา ช่วงหล่อเย็นกินเวลานานที่สุด และสกรูใช้ช่วงนี้หลอมเม็ดสำหรับรอบถัดไป ของจริงโต๊ะขนาดนี้ใช้ราว 60–90 วินาทีต่อรอบ</p>
+  <div class="trk" id="trk"></div>
+</section>
+
+<style>
+.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.rd h3{font-size:17px;margin-bottom:12px}
+.zn{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
+.zn .t{height:10px;background:#262d35;border-radius:3px;overflow:hidden}
+.zn .f{height:100%;background:linear-gradient(90deg,#c2410c,var(--hot))}
+.zn .v{text-align:right;font-variant-numeric:tabular-nums}
+.fig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+</style>
+<section class="sec wrap">
+  <h2>ค่าบนหน้าจอเครื่อง (สด)</h2>
+  <p class="sub">อ่านค่าจากแบบจำลองตามจังหวะของรอบฉีด</p>
+  <div class="rd">
+    <div><h3>อุณหภูมิกระบอก 5 โซน (PP)</h3><div id="zones"></div></div>
+    <div><h3>ชุดฉีดและชุดล็อก</h3><div class="fig" id="figs"></div></div>
+  </div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ไม่ใช่ค่าตั้งเครื่องจริง</p>
+</section>
+
+<style>
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>สเปกแต่ละสถานี</h2>
+  <p class="sub">เครื่องฉีดไฮดรอลิก 2,000 ตัน สำหรับหน้าโต๊ะพับ 120 × 75 ซม. น้ำหนักฉีดราว 3.2 กก.</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+
+/* ---------- static content ---------- */
+const ST=[
+ {n:'ปิดแม่พิมพ์',s:'ปิด',a:0,b:1,c:'#7c8791',d:'ลูกสูบชุดล็อกดันแผ่นเคลื่อนที่ (moving platen) ไปตามเสา tie bar จนแม่พิมพ์ปิดสนิท แล้วสร้างแรงล็อก 2,000 ตัน'},
+ {n:'ฉีดพลาสติก',s:'ฉีด',a:1,b:2.4,c:'#ff7a1a',d:'สกรูพุ่งไปข้างหน้าเหมือนลูกสูบ ดันพลาสติกเหลวผ่านหัวฉีดร้อนเข้ากลางช่องแม่พิมพ์ เนื้อพลาสติกไหลแผ่ออกจนเต็ม'},
+ {n:'ย้ำแรงดัน',s:'ย้ำ',a:2.4,b:3.6,c:'#e2591a',d:'คงแรงดันไว้ชดเชยการหดตัวของเนื้อพลาสติกขณะเริ่มเย็น ป้องกันผิวยุบ (sink mark)'},
+ {n:'หล่อเย็น + เติมเนื้อ',s:'หล่อเย็น',a:3.6,b:6.6,c:'#3d8fd1',d:'น้ำเย็นไหลในช่องหล่อเย็นของแม่พิมพ์ ขณะเดียวกันสกรูหมุนและถอยหลัง ดึงเม็ดจาก hopper มาหลอมเก็บไว้หน้าสกรูสำหรับรอบถัดไป'},
+ {n:'เปิดแม่พิมพ์',s:'เปิด',a:6.6,b:7.6,c:'#7c8791',d:'แผ่นเคลื่อนที่ถอยกลับ ชิ้นงานติดไปกับฝั่ง core'},
+ {n:'ปลด + หยิบชิ้นงาน',s:'หยิบ',a:7.6,b:9.2,c:'#f2b600',d:'เข็มกระทุ้ง (ejector pin) ดันชิ้นงานหลุดจาก core หุ่นยนต์ top-entry ลงมาดูดด้วยถ้วยสุญญากาศแล้วยกขึ้น'},
+ {n:'วางลงสายพาน',s:'ส่งออก',a:9.2,b:11.8,c:'#c9a227',d:'หุ่นยนต์เลื่อนออกด้านข้าง หมุนข้อมือ 90° ให้หน้าโต๊ะนอนราบ แล้ววางลงสายพาน แม่พิมพ์พร้อมปิดรอบใหม่'}
+];
+const CYC=11.8;
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${(s.b-s.a).toFixed(1)};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.s}</div><div class="s">${(s.b-s.a).toFixed(1)} s</div></div>`).join('');
+
+const ZONES=[['ป้อน',190],['โซน 2',205],['โซน 3',220],['โซน 4',230],['หัวฉีด',235]];
+$('zones').innerHTML=ZONES.map((z,i)=>`<div class="zn"><span>${z[0]}</span><div class="t"><div class="f" id="zf${i}"></div></div><span class="v" id="zv${i}">–</span></div>`).join('');
+const FIGS=[['pr','แรงดันฉีด','bar'],['sp','ตำแหน่งสกรู','mm'],['rpm','รอบสกรู','rpm'],['cl','แรงล็อก','ตัน'],['mt','อุณหภูมิเนื้อพลาสติกในแม่พิมพ์','°C'],['ct','เวลาในรอบ','s']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+const SPEC=[
+ ['ถังป้อนและระบบเม็ด','#9aa5b1','ดูดเม็ดพลาสติกจากถังวัตถุดิบขึ้น hopper อัตโนมัติ',['วัตถุดิบ PP โคพอลิเมอร์ + มาสเตอร์แบตช์สี','vacuum loader บน hopper ความจุ ~100 ลิตร','คอป้อน (feed throat) หล่อน้ำกันเม็ดละลายติด']],
+ ['สกรูฟีดและกระบอกร้อน','#ff7a1a','หลอมและรีดเนื้อพลาสติก แล้วฉีดเหมือนลูกสูบ',['สกรู ⌀130 mm, L/D 22:1 แบ่ง 3 ช่วง: ป้อน–อัด–รีด','ปลายสกรูมีวาล์วกันไหลย้อน (check ring)','ฮีตเตอร์รัดกระบอก 5 โซน 190–235 °C','ระยะฉีด 320 mm ≈ 4,200 cm³']],
+ ['แม่พิมพ์','#7c8791','แม่พิมพ์ 2 แผ่น 1 ช่อง ขึ้นรูปหน้าโต๊ะพร้อมขอบ ซี่เสริมแรง และเบ้าเสียบขา',['เหล็ก P20 ฝั่ง cavity (ผิวหน้าโต๊ะ) / core (ด้านล่าง)','หัวฉีดร้อน (hot runner) เข้ากลางชิ้น','ช่องน้ำหล่อเย็น 25–40 °C ทั้งสองฝั่ง','เข็มกระทุ้งปลดชิ้นงาน + guide pin ล็อกตำแหน่ง']],
+ ['ชุดล็อกแม่พิมพ์','#1f5d86','เปิด–ปิดและล็อกแม่พิมพ์สู้แรงดันฉีด',['ไฮดรอลิก 2,000 ตัน แบบ 4 เสา (tie bar)','แผ่นนิ่ง / แผ่นเคลื่อนที่ / แผ่นท้าย','ระยะเปิดใช้งาน ~1,100 mm']],
+ ['หุ่นยนต์หยิบชิ้นงาน','#f2b600','top-entry servo 3 แกน + ข้อมือหมุน',['EOAT สุญญากาศ 6 ถ้วย มีเซนเซอร์ยืนยันการดูด','ยกชิ้นงานพ้นเสา tie bar ก่อนเลื่อนออก','หมุน 90° วางหน้าโต๊ะนอนบนสายพาน']],
+ ['สายพานลำเลียง','#5b6670','พาชิ้นงานไปสถานีบรรจุ และเป็นช่วงให้ชิ้นงานเย็นตัวต่อ',['สายพาน PVC มีราวกั้นข้าง','ตัวหยุด (stopper) + photo-eye ที่ปลายสาย']],
+ ['บรรจุกล่องและพาเลท','#b8895a','กล่องขึ้นรูปอัตโนมัติพร้อมใส่ขาโต๊ะ 4 ขา แล้วรับหน้าโต๊ะลงกล่อง',['เครื่องหยิบวางสุญญากาศบนโครงคาน','พับฝาเล็ก–ฝาใหญ่ แล้ววิ่งผ่านหัวปิดเทป','ยกเรียงพาเลท 6 กล่อง/พาเลท แล้วส่งออก']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+
+/* ---------- renderer / scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x15191e);
+scene.fog=new THREE.Fog(0x15191e,50,110);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,250);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=2.5;controls.maxDistance=70;
+
+scene.add(new THREE.HemisphereLight(0xdfe8f2,0x2a2520,0.6));
+const sun=new THREE.DirectionalLight(0xffffff,0.95);
+sun.position.set(-6,24,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;
+Object.assign(sun.shadow.camera,{left:-20,right:20,top:16,bottom:-16,near:1,far:70});
+sun.target.position.set(4,0,3);scene.add(sun,sun.target);
+const fillL=new THREE.DirectionalLight(0x9fc4ff,0.35);fillL.position.set(18,9,-12);scene.add(fillL);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o));
+const mat={
+ body:M(0xe3e7eb,{roughness:.45}),blue:M(0x1f5d86,{roughness:.4,metalness:.3}),dark:M(0x2b3138,{roughness:.7}),
+ steel:M(0xaab3bc,{metalness:.8,roughness:.3}),chrome:M(0xe6ebef,{metalness:.6,roughness:.25}),
+ yellow:M(0xf2b600,{roughness:.5}),melt:M(0xff7a1a,{emissive:0xff5000,emissiveIntensity:.9,roughness:.3}),
+ card:M(0xb8895a,{roughness:.85}),cardIn:M(0x9c7146,{roughness:.9}),tape:M(0xe8dcc0,{roughness:.5}),
+ wood:M(0x9a7748,{roughness:.9}),rubber:M(0x15181b,{roughness:.8}),screen:M(0x0b2233,{emissive:0x1d8fd0,emissiveIntensity:.7}),
+ barrel:M(0x8d969f,{metalness:.75,roughness:.3}),moldA:M(0x6f7b86,{metalness:.7,roughness:.35}),moldB:M(0x56636f,{metalness:.7,roughness:.35}),
+ water:M(0x2f8fe0,{roughness:.4}),waterR:M(0xd8452f,{roughness:.4}),pellet:M(0xf1efe8,{roughness:.6}),
+ led:M(0x333333,{emissive:0x000000}),
+ glass:new THREE.MeshPhysicalMaterial({color:0xcfe6ff,transparent:true,opacity:.14,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ hop:new THREE.MeshPhysicalMaterial({color:0xc9d3dc,metalness:.4,roughness:.2,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}),
+ floor:M(0x22272d,{roughness:.95}),line:M(0xf2b600,{roughness:.8}),hose:M(0x9fb3c2,{roughness:.4,transparent:true,opacity:.75})
+};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function C(r1,r2,h,m,ax,x,y,z,p,s=28){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+/* ---------- floor ---------- */
+const fl=add(new THREE.PlaneGeometry(140,140),mat.floor,4,0,3);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+const grid=new THREE.GridHelper(90,90,0x353d46,0x2a3138);grid.position.set(4,.003,3);scene.add(grid);
+function rect(x1,z1,x2,z2){const w=.09;B(x2-x1,.01,w,mat.line,(x1+x2)/2,.006,z1);B(x2-x1,.01,w,mat.line,(x1+x2)/2,.006,z2);B(w,.01,z2-z1,mat.line,x1,.006,(z1+z2)/2);B(w,.01,z2-z1,mat.line,x2,.006,(z1+z2)/2);}
+rect(-12.9,-4.7,8.1,2.7);rect(-1.8,3.3,22.4,11.6);
+
+/* ---------- machine bed ---------- */
+B(19.5,.9,3.2,mat.body,-2.25,.45,0);
+B(19.56,.12,3.26,mat.dark,-2.25,.06,0);
+B(19.54,.22,3.24,mat.blue,-2.25,.72,0);
+B(7,.08,.2,mat.steel,1.3,.94,1.2);B(7,.08,.2,mat.steel,1.3,.94,-1.2);
+
+/* ---------- injection unit ---------- */
+B(8.6,.5,1.7,mat.blue,-7.6,1.15,0);
+B(.3,.9,.5,mat.dark,-4.0,1.85,0);
+B(1.7,2.0,1.9,mat.body,-11.05,2.4,0);B(1.72,.3,1.92,mat.blue,-11.05,3.45,0);
+C(.42,.42,1.4,mat.blue,'x',-11.05,4.05,0);C(.3,.3,.2,mat.dark,'x',-11.85,4.05,0);
+B(.4,.5,.5,mat.dark,-10.5,4.05,.55);
+C(.17,.17,.8,mat.chrome,'x',-9.85,2.6,.65);C(.17,.17,.8,mat.chrome,'x',-9.85,2.6,-.65);
+B(.35,1.9,1.9,mat.body,-9.33,2.35,0);
+B(.7,.5,.8,mat.steel,-8.8,3.07,0);
+C(.05,.05,.3,mat.water,'z',-8.6,3.0,.5);C(.05,.05,.3,mat.waterR,'z',-9.0,3.0,.5);
+const barrel=C(.32,.32,6.5,mat.barrel,'x',-6.35,2.6,0,scene,36);barrel.castShadow=false;
+C(.36,.3,.15,mat.steel,'x',-3.12,2.6,0);
+C(.2,.07,.38,mat.steel,'x',-2.93,2.6,0);
+const heaters=[-8.0,-6.9,-5.8,-4.7,-3.6].map(x=>{const m=M(0x5a3b22,{emissive:0xff4a10,emissiveIntensity:.35,metalness:.5,roughness:.4});C(.375,.375,.38,m,'x',x,2.6,0,scene,32);return m});
+C(.23,.23,.18,heaters[4],'x',-2.98,2.6,0);
+// barrel thermocouples
+[-8.0,-6.9,-5.8,-4.7,-3.6].forEach(x=>C(.03,.03,.3,mat.dark,'y',x,3.05,0,scene,8));
+
+/* screw */
+const screw=new THREE.Group();scene.add(screw);
+class Helix extends THREE.Curve{constructor(a,b,r,p){super();this.a=a;this.b=b;this.r=r;this.p=p}
+ getPoint(t,v=new THREE.Vector3()){const x=this.a+(this.b-this.a)*t,g=(x-this.a)/this.p*Math.PI*2;return v.set(x,Math.cos(g)*this.r,Math.sin(g)*this.r)}}
+add(new THREE.TubeGeometry(new Helix(-9.5,-3.5,.255,.42),700,.032,6,false),mat.chrome,0,0,0,screw);
+C(.17,.17,2.5,mat.steel,'x',-8.25,0,0,screw);
+C(.17,.23,2.0,mat.steel,'x',-6.0,0,0,screw);  // compression zone
+C(.23,.23,1.55,mat.steel,'x',-4.225,0,0,screw);
+C(.17,.17,2.6,mat.steel,'x',-10.8,0,0,screw);
+C(.27,.27,.08,mat.steel,'x',-3.47,0,0,screw);
+C(.23,.05,.26,mat.chrome,'x',-3.3,0,0,screw);
+const melt=C(.27,.27,1,mat.melt,'x',-3.2,2.6,0);melt.castShadow=false;
+
+/* hopper + loader + bin */
+C(.75,.16,.9,mat.hop,'y',-8.8,3.8,0,scene,36);
+C(.75,.75,1.1,mat.hop,'y',-8.8,4.8,0,scene,36);
+C(.78,.78,.08,mat.steel,'y',-8.8,5.39,0,scene,36);
+C(.16,.16,.12,mat.steel,'y',-8.8,3.33,0);
+C(.32,.32,.6,mat.blue,'y',-8.8,5.73,0);C(.32,.12,.25,mat.blue,'y',-8.8,6.15,0);
+{const pg=new THREE.SphereGeometry(.05,6,4),N=420,pel=new THREE.InstancedMesh(pg,mat.pellet,N),d=new THREE.Object3D();
+ for(let i=0;i<N;i++){const y=3.4+Math.random()*1.5,rm=(y<4.25?.16+.59*(y-3.35)/.9:.75)-.08,r=Math.sqrt(Math.random())*Math.max(.02,rm),a=Math.random()*6.283;
+  d.position.set(-8.8+Math.cos(a)*r,y,Math.sin(a)*r);d.updateMatrix();pel.setMatrixAt(i,d.matrix);}
+ scene.add(pel);}
+add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-8.5,5.85,-.1),V(-8.3,6.5,-1.3),V(-8.5,4.2,-3.2),V(-8.8,1.6,-3.6)]),50,.07,10,false),mat.hose,0,0,0);
+B(1.4,1.2,1.4,mat.card,-8.8,.6,-3.6);B(1.3,.03,1.3,mat.pellet,-8.8,1.2,-3.6);
+B(1.0,1.8,.9,mat.body,-10.7,.9,-3.6);B(1.02,.25,.92,mat.blue,-10.7,1.9,-3.6);
+add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-10.7,2.0,-3.4),V(-10.4,3.8,-2.0),V(-9.4,5.4,-.6),V(-8.95,5.6,-.2)]),40,.06,8,false),mat.dark,0,0,0);
+
+/* ---------- clamp unit ---------- */
+B(.5,3.4,3.6,mat.body,-2.5,2.6,0);
+B(.52,.3,3.62,mat.blue,-2.5,4.2,0);
+const cav=new THREE.Group();scene.add(cav);
+B(1.0,2.3,2.8,mat.moldA,-1.75,2.6,0,cav);
+C(.07,.07,1.5,heaters[4],'x',-2.0,2.6,0,cav);
+[1.8,2.2,2.6,3.0,3.4].forEach((y,i)=>C(.04,.04,3.0,i%2?mat.waterR:mat.water,'z',-1.55,y,0,cav,8));
+C(.05,.05,.35,mat.water,'y',-1.95,3.9,.8,cav,10);C(.05,.05,.35,mat.waterR,'y',-1.55,3.9,.8,cav,10);
+
+const mov=new THREE.Group();scene.add(mov);
+B(.5,3.4,3.6,mat.body,0,2.6,0,mov);B(.52,.3,3.62,mat.blue,0,4.2,0,mov);
+B(.6,.15,.3,mat.steel,0,.97,1.2,mov);B(.6,.15,.3,mat.steel,0,.97,-1.2,mov);
+B(1.0,2.3,2.8,mat.moldB,-.75,2.6,0,mov);
+[1.8,2.2,2.6,3.0,3.4].forEach((y,i)=>C(.04,.04,3.0,i%2?mat.waterR:mat.water,'z',-.95,y,0,mov,8));
+C(.05,.05,.35,mat.water,'y',-.95,3.9,-.8,mov,10);C(.05,.05,.35,mat.waterR,'y',-.55,3.9,-.8,mov,10);
+for(const [y,z] of [[1.65,1.2],[1.65,-1.2],[3.55,1.2],[3.55,-1.2]])C(.06,.06,.5,mat.chrome,'x',-1.5,y,z,mov,12);
+const pins=[[2.1,.7],[2.1,-.7],[3.1,.7],[3.1,-.7],[2.6,0]].map(([y,z])=>C(.035,.035,1,mat.chrome,'x',-1.25,y,z,mov,10));
+C(.22,.22,.5,mat.blue,'x',.45,2.6,0,mov);
+
+B(.6,3.4,3.6,mat.body,4.8,2.6,0);B(.62,.3,3.62,mat.blue,4.8,4.2,0);
+for(const y of [1.15,4.05])for(const z of [1.55,-1.55]){C(.12,.12,8.4,mat.chrome,'x',1.25,y,z,scene,20);C(.2,.2,.18,mat.steel,'x',-2.85,y,z,scene,6);C(.2,.2,.18,mat.steel,'x',5.2,y,z,scene,6);}
+C(.75,.75,2.2,mat.blue,'x',6.2,2.6,0,scene,36);C(.8,.8,.15,mat.dark,'x',7.3,2.6,0,scene,36);
+const ram=C(.38,.38,1,mat.chrome,'x',2,2.6,0,scene,28);
+// back guard
+B(4.2,2.6,.04,mat.glass,1.0,3.3,-2.0);B(4.2,.08,.08,mat.yellow,1.0,4.6,-2.0);B(.08,2.6,.08,mat.yellow,-1.1,3.3,-2.0);B(.08,2.6,.08,mat.yellow,3.1,3.3,-2.0);
+// HMI
+C(.05,.05,2.4,mat.dark,'y',-3.9,2.1,1.75,scene,10);B(.95,.7,.1,mat.dark,-3.9,3.6,1.85);B(.82,.56,.02,mat.screen,-3.9,3.6,1.91);
+// cabinet + power unit
+B(2.6,2.1,.7,mat.body,-6,1.05,-2.6);B(2.62,.2,.72,mat.blue,-6,2.1,-2.6);B(.02,1.6,.02,mat.dark,-6,1.05,-2.24);
+B(2.2,1.1,1.2,mat.blue,4.2,.55,-3.0);C(.25,.25,.5,mat.dark,'y',3.6,1.35,-3.0);
+
+/* ---------- robot (top-entry) ---------- */
+const RX=.47;
+B(.32,8.4,.32,mat.yellow,RX,4.2,-3.0);B(.32,8.4,.32,mat.yellow,RX,4.2,7.6);
+B(.5,.1,.5,mat.dark,RX,.05,-3.0);B(.5,.1,.5,mat.dark,RX,.05,7.6);
+B(.36,.42,11,mat.yellow,RX,8.5,2.3);
+const carr=new THREE.Group();scene.add(carr);
+B(.8,.6,.8,mat.dark,RX,8.45,0,carr);B(.4,.35,.4,mat.blue,RX,8.95,0,carr);
+const arm=B(.22,1,.22,mat.steel,RX-.2,5,0);
+const wrist=new THREE.Group();scene.add(wrist);
+B(1.1,.035,1.5,mat.steel,0,0,0,wrist);B(1.1,.08,.08,mat.dark,0,.03,0,wrist);B(.08,.08,1.5,mat.dark,0,.03,0,wrist);
+for(const x of [-.4,.4])for(const z of [-.6,0,.6])C(.07,.05,.04,mat.rubber,'y',x,-.035,z,wrist,10);
+const wblock=B(.3,.3,.3,mat.dark,0,0,0);
+const led=add(new THREE.SphereGeometry(.06,10,8),mat.led,0,0,0);led.castShadow=false;
+
+/* ---------- conveyor ---------- */
+const cv=document.createElement('canvas');cv.width=64;cv.height=16;{const g=cv.getContext('2d');g.fillStyle='#25292e';g.fillRect(0,0,64,16);g.fillStyle='#343a41';g.fillRect(0,0,6,16);}
+const beltTex=new THREE.CanvasTexture(cv);beltTex.wrapS=beltTex.wrapT=THREE.RepeatWrapping;beltTex.repeat.set(14,1);
+B(13.7,.25,2.8,mat.dark,5.65,.8,5.5);
+B(13.7,.06,2.6,M(0xffffff,{map:beltTex,roughness:.9}),5.65,.965,5.5);
+B(13.7,.1,.06,mat.yellow,5.65,1.06,6.86);B(13.7,.1,.06,mat.yellow,5.65,1.06,4.14);
+C(.14,.14,2.7,mat.steel,'z',-1.2,.85,5.5);C(.14,.14,2.7,mat.steel,'z',12.5,.85,5.5);
+for(const x of [-.6,3,6.5,10,12])for(const z of [4.3,6.7])B(.12,.68,.12,mat.dark,x,.34,z);
+C(.2,.2,.5,mat.blue,'z',12.3,.55,7.0);
+B(.1,.14,2.5,mat.yellow,11.95,1.07,5.5);
+B(.08,.5,.08,mat.dark,11.7,1.25,7.0);B(.08,.5,.08,mat.dark,11.7,1.25,4.0);
+
+/* ---------- packing: lifter ---------- */
+for(const x of [10.2,16.4]){B(.25,4.4,.25,mat.yellow,x,2.2,3.75);B(.25,4.4,.25,mat.yellow,x,2.2,7.25);B(.3,.3,3.75,mat.yellow,x,4.45,5.5);}
+B(6.5,.35,.35,mat.yellow,13.3,4.45,5.5);
+const lcar=B(.6,.5,.6,mat.dark,11,4.45,5.5);
+const lrod=B(.16,1,.16,mat.steel,11,3,5.5);
+const pad=new THREE.Group();scene.add(pad);
+B(1.2,.04,1.6,mat.steel,0,.03,0,pad);
+for(const x of [-.4,.4])for(const z of [-.55,.55])C(.06,.045,.03,mat.rubber,'y',x,-.005,z,pad,10);
+
+/* box lines */
+B(5.2,.15,.08,mat.dark,16.2,.38,6.8);B(5.2,.15,.08,mat.dark,16.2,.38,4.2);
+for(let x=13.8;x<18.8;x+=.4)C(.06,.06,2.55,mat.steel,'z',x,.44,5.5,scene,10);
+for(const x of [14,16.2,18.4])for(const z of [4.2,6.8])B(.1,.38,.1,mat.dark,x,.19,z);
+for(let z=7.0;z<9.6;z+=.4)C(.06,.06,2.2,mat.steel,'x',15,.44,z,scene,10);
+B(.08,.15,2.8,mat.dark,13.85,.38,8.2);B(.08,.15,2.8,mat.dark,16.15,.38,8.2);
+// erector
+B(2.6,1.6,1.4,mat.body,15,.8,10.3);B(2.62,.22,1.42,mat.blue,15,1.5,10.3);B(2.2,.35,1.2,mat.card,15,1.78,10.3);
+// tape head arch
+B(.15,1.3,.15,mat.dark,16,.65,6.95);B(.15,1.3,.15,mat.dark,16,.65,4.05);B(.3,.18,3.05,mat.blue,16,1.25,5.5);C(.16,.16,.1,mat.tape,'z',16.1,1.05,5.5,scene,20);
+
+/* palletizer + pallet */
+for(const x of [17.2,21.4]){B(.25,4.3,.25,mat.yellow,x,2.15,3.7);B(.25,4.3,.25,mat.yellow,x,2.15,7.3);B(.3,.3,3.85,mat.yellow,x,4.3,5.5);}
+B(4.5,.32,.32,mat.yellow,19.3,4.3,5.5);
+const pcar=B(.6,.45,.6,mat.dark,17.7,4.3,5.5);
+const pcab=[B(.03,1,.03,mat.dark,17.7,3,5.0),B(.03,1,.03,mat.dark,17.7,3,6.0)];
+const pfr=new THREE.Group();scene.add(pfr);
+B(2.15,.08,.12,mat.steel,0,0,-.5,pfr);B(2.15,.08,.12,mat.steel,0,0,.5,pfr);B(.12,.08,2.4,mat.steel,0,0,0,pfr);
+B(.06,.5,2.3,mat.dark,1.06,-.22,0,pfr);B(.06,.5,2.3,mat.dark,-1.06,-.22,0,pfr);
+for(const z of [-1.15,-.58,0,.58,1.15])B(2.1,.03,.4,mat.wood,19.8,.135,5.5+z);
+for(const z of [-1.25,0,1.25])B(2.1,.12,.14,mat.wood,19.8,.06,5.5+z);
+
+/* ---------- parts & boxes ---------- */
+const cMelt=new THREE.Color(0xff7a1a),cPart=new THREE.Color(0xecebe6),cEm=new THREE.Color(0xff5000);
+function makePart(){const m=new THREE.MeshStandardMaterial({color:0xecebe6,roughness:.5,metalness:0});const g=new THREE.Group();
+ B(1.7,.05,2.2,m,0,0,0,g);
+ B(1.7,.12,.04,m,0,-.085,1.08,g);B(1.7,.12,.04,m,0,-.085,-1.08,g);B(.04,.12,2.2,m,.83,-.085,0,g);B(.04,.12,2.2,m,-.83,-.085,0,g);
+ B(1.6,.06,.03,m,0,-.055,.4,g);B(1.6,.06,.03,m,0,-.055,-.4,g);B(.03,.06,2.1,m,0,-.055,0,g);
+ for(const [x,z] of [[.68,.93],[-.68,.93],[.68,-.93],[-.68,-.93]])C(.06,.06,.1,m,'y',x,-.075,z,g,12);
+ scene.add(g);return {g,m}}
+function makeBox(){const g=new THREE.Group(),W=1.95,H=.42,D=2.45,t=.02;
+ B(W,t,D,mat.cardIn,0,t/2,0,g);B(W,H,t,mat.card,0,H/2,D/2,g);B(W,H,t,mat.card,0,H/2,-D/2,g);B(t,H,D,mat.card,W/2,H/2,0,g);B(t,H,D,mat.card,-W/2,H/2,0,g);
+ for(const z of [-.3,-.1,.1,.3]){C(.035,.035,.72,mat.steel,'x',0,.055,z,g,10);}
+ const fl=[];
+ const mk=(ax,sg,len,y)=>{const pv=new THREE.Group();g.add(pv);
+  if(ax==='z'){pv.position.set(0,H,sg*D/2);B(W,.012,len,mat.card,0,y,-sg*len/2,pv);}
+  else{pv.position.set(sg*W/2,H,0);B(len,.012,D*.97,mat.card,-sg*len/2,y,0,pv);}
+  fl.push({pv,ax,sg})};
+ mk('x',1,W/2-.02,.006);mk('x',-1,W/2-.02,.006);mk('z',1,D/2,.018);mk('z',-1,D/2,.018);
+ const tape=B(1.95,.008,.12,mat.tape,0,H+.03,0,g);
+ g.visible=false;scene.add(g);return {g,fl,tape}}
+function setFlaps(b,a1,a2){for(const f of b.fl){const a=f.ax==='x'?a1:a2;if(f.ax==='z')f.pv.rotation.x=f.sg*a;else f.pv.rotation.z=-f.sg*a;}}
+const ents=new Map();
+function kill(n){const e=ents.get(n);if(!e)return;for(const o of [e.p.g,e.b.g]){scene.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose());}e.p.m.dispose();ents.delete(n);}
+
+/* ---------- timeline ---------- */
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const E=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+const VB=1.5, REL=11.1, TA0=REL+(11-RX)/VB;
+const taOf=n=>n*CYC+TA0;
+const removeT=n=>taOf((Math.floor(n/6)+1)*6)+6.0;
+let st={T:0,speed:1,paused:false,cut:true,lab:true};
+let rz=0,ph=0,sv=0,op=0,ej=0,pT=0;
+
+function update(T){
+ const k=Math.floor(T/CYC),p=T-k*CYC;
+ ph=ST.findIndex(s=>p>=s.a&&p<s.b);if(ph<0)ph=6;
+ // clamp
+ op=p<1?1-E(seg(p,0,1)):p<6.6?0:E(seg(p,6.6,7.6));
+ mov.position.x=op*2.2;
+ const back=.25+op*2.2;ram.scale.y=4.5-back;ram.position.x=(4.5+back)/2;
+ // screw
+ sv=p<1?-.8:p<2.4?-.8+.75*E(seg(p,1,2.4)):p<3.6?-.05+.05*seg(p,2.4,3.6):p<3.8?0:p<6.0?-.8*seg(p,3.8,6.0):-.8;
+ screw.position.set(sv,2.6,0);
+ screw.rotation.x=(k*2.2+clamp(p-3.8,0,2.2))*7;
+ const tip=-3.175+sv,len=-3.12-tip;melt.visible=len>.07;melt.scale.y=Math.max(len,.001);melt.position.x=tip+len/2;
+ heaters.forEach((m,i)=>m.emissiveIntensity=.28+.1*Math.sin(T*2.3+i*1.7));
+ // ejector
+ ej=p<7.6?0:p<7.9?.35*seg(p,7.6,7.9):p<9.2?.35:.35*(1-seg(p,9.2,9.6));
+ pins.forEach(o=>{o.visible=ej>.01;o.scale.y=Math.max(ej,.001);o.position.x=-1.25-ej/2});
+ // robot
+ let wy=6.2,wz=0,th=Math.PI/2,vac=false;
+ if(p<1.5&&T>=CYC){const u=E(seg(p,0,1.5));wz=5.5*(1-u);th=Math.PI/2*u;}
+ else if(p>=7.6&&p<9.2){wy=p<8.2?6.2-3.6*E(seg(p,7.6,8.2)):p<8.4?2.6:2.6+3.6*E(seg(p,8.4,9.2));vac=p>=8.3;}
+ else if(p>=9.2){if(p<10.2){const u=E(seg(p,9.2,10.2));wz=5.5*u;th=Math.PI/2*(1-u);}
+  else{wz=5.5;th=0;wy=p<11?6.2-4.99*E(seg(p,10.2,11)):p<11.2?1.21:1.21+4.99*E(seg(p,11.2,11.8));}
+  vac=p<REL;}
+ rz=wz;carr.position.z=wz;
+ arm.scale.y=8.15-wy;arm.position.set(RX-.2,(8.15+wy)/2,wz);
+ wblock.position.set(RX-.2,wy+.05,wz);led.position.set(RX-.2,wy+.25,wz+.17);
+ mat.led.emissive.setHex(vac?0x22dd66:0x000000);mat.led.color.setHex(vac?0x22dd66:0x333333);
+ wrist.position.set(RX,wy,wz);wrist.rotation.z=th;
+ // belt
+ beltTex.offset.x=-(T*VB)/(13.7/14);
+ // lifter
+ let Lx=11,py=3;const nl=Math.floor((T-TA0)/CYC);const q=nl>=0?T-taOf(nl):-1;
+ if(q>=0&&q<4.6){if(q<.5)py=3-1.82*E(seg(q,0,.5));else if(q<.7)py=1.18;else if(q<1.3)py=1.18+1.22*E(seg(q,.7,1.3));
+  else if(q<2.3){py=2.4;Lx=11+4*E(seg(q,1.3,2.3));}else if(q<2.9){Lx=15;py=2.4-1.63*E(seg(q,2.3,2.9));}
+  else if(q<3.1){Lx=15;py=.77;}else if(q<3.7){Lx=15;py=.77+2.23*E(seg(q,3.1,3.7));}else{Lx=15-4*E(seg(q,3.7,4.6));}}
+ lcar.position.x=Lx;lrod.scale.y=4.3-py;lrod.position.set(Lx,(4.3+py)/2,5.5);pad.position.set(Lx,py,5.5);
+ // entities
+ const nNow=Math.floor(T/CYC);
+ for(const n of [...ents.keys()])if(n>nNow||n<nNow-12||removeT(n)<T)kill(n);
+ const boxPos={};
+ for(let n=Math.max(0,nNow-11);n<=nNow;n++){
+  const L=T-n*CYC;if(L<1||removeT(n)<T)continue;
+  let e=ents.get(n);if(!e){e={p:makePart(),b:makeBox()};ents.set(n,e);}
+  const g=e.p.g,qq=T-taOf(n);
+  const c=seg(L,3.6,6.6);e.p.m.color.copy(cMelt).lerp(cPart,c);e.p.m.emissive.copy(cEm).multiplyScalar(.75*(1-c));
+  if(n===nNow&&L<1.05)pT=230;
+  if(n===nNow)pT=L<3.6?230:Math.round(230-(230-58)*c);
+  // box
+  const bx=e.b;let x=15,y=.5,z=5.5;
+  if(qq<.3)bx.g.visible=false;
+  else{bx.g.visible=true;
+   if(qq<1.6)z=9.4-3.9*E(seg(qq,.3,1.6));
+   else if(qq>=4.1&&qq<5.8)x=15+2.7*E(seg(qq,4.1,5.8));
+   else if(qq>=5.8){x=17.7;const yt=.15+(n%6)*.43,yl=Math.max(yt,.5)+.35;
+    if(qq<6.0);else if(qq<6.4)y=.5+(yl-.5)*E(seg(qq,6.0,6.4));
+    else if(qq<6.9){y=yl;x=17.7+2.1*E(seg(qq,6.4,6.9));}
+    else{x=19.8;y=yl+(yt-yl)*E(seg(qq,6.9,7.2));}}
+   bx.g.position.set(x,y,z);
+   setFlaps(bx,3.5*(1-E(seg(qq,3.1,3.6))),3.5*(1-E(seg(qq,3.6,4.1))));
+   const cov=clamp(x+.975-16,0,1.95);bx.tape.visible=cov>.01;bx.tape.scale.x=Math.max(cov/1.95,.001);bx.tape.position.x=.975-cov/2;
+   if(qq>=5.8&&qq<8.2)boxPos.cur={x,y,qq};}
+  // part
+  g.visible=true;
+  if(L<8.3){g.position.set(-1.25+op*2.2-.05-ej,2.6,0);g.rotation.z=Math.PI/2;const s=L<2.4?.06+.94*E(seg(L,1,2.4)):1;g.scale.set(s,1,s);}
+  else if(L<REL){g.scale.set(1,1,1);g.position.set(RX+.08*Math.sin(th),wy-.08*Math.cos(th),wz);g.rotation.z=th;}
+  else if(qq<.6){g.rotation.z=0;g.scale.set(1,1,1);g.position.set(Math.min(11,RX+VB*(T-(n*CYC+REL))),1.13,5.5);}
+  else if(qq<3.0){g.rotation.z=0;g.position.set(Lx,py-.05,5.5);}
+  else{g.rotation.z=0;g.position.set(x,y+.22,z);}
+ }
+ // palletizer
+ let px=17.7,fy=3.5;const b=boxPos.cur;
+ if(b){const s=b.qq;if(s<6.0){fy=3.5-(3.5-.97)*E(seg(s,5.8,6.0));}else if(s<7.2){px=b.x;fy=b.y+.47;}
+  else if(s<7.6){px=19.8;const yt=b.y+.47;fy=yt+(3.5-yt)*E(seg(s,7.2,7.6));}else{px=19.8-2.1*E(seg(s,7.6,8.2));}}
+ pcar.position.x=px;pfr.position.set(px,fy,5.5);
+ pcab.forEach(o=>{o.scale.y=Math.max(4.1-fy,.01);o.position.set(px,(4.1+fy)/2,o.position.z)});
+ return {k,p};
+}
+
+/* ---------- labels ---------- */
+const LB=[
+ ['ถังป้อนเม็ด (Hopper)',()=>[-8.8,6.6,0],[3]],
+ ['สกรูฟีด + กระบอกร้อน',()=>[-6.2,3.25,0],[1,2,3]],
+ ['ชุดขับสกรู',()=>[-11.05,4.7,0],[1,3]],
+ ['แม่พิมพ์',()=>[-1.25,4.15,0],[1,2,3]],
+ ['ชุดล็อกแม่พิมพ์',()=>[5.3,4.6,0],[0,4]],
+ ['หุ่นยนต์หยิบชิ้นงาน',()=>[RX,9.3,rz],[5,6]],
+ ['สายพานลำเลียง',()=>[6,1.5,5.5],[]],
+ ['หยิบลงกล่อง',()=>[13.3,5.0,5.5],[]],
+ ['ขึ้นรูปกล่อง',()=>[15,2.3,10.3],[]],
+ ['ปิดเทป',()=>[16,1.75,5.5],[]],
+ ['เรียงพาเลท',()=>[19.3,4.85,5.5],[]],
+ ['ถังวัตถุดิบ',()=>[-8.8,1.7,-3.6],[]],
+ ['ตู้ควบคุม',()=>[-6,2.6,-2.6],[]],
+];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=new THREE.Vector3();
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}
+  pv.set(...l[1]()).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=view.clientWidth<600&&camI===0&&!l[2].includes(ph);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;
+  el.classList.toggle('on',l[2].includes(ph));});}
+
+/* ---------- cameras ---------- */
+const CAMS=[
+ ['ภาพรวมทั้งสาย',[-5,17,28],[5,1.5,3.2]],
+ ['Hopper + สกรู',[-10.5,5.5,6.2],[-6.4,2.9,0]],
+ ['แม่พิมพ์',[4.5,6.8,8.5],[-.6,2.6,0]],
+ ['หุ่นยนต์ + สายพาน',[9,10,15.5],[2.5,3,3]],
+ ['บรรจุกล่อง',[10.5,9,18],[15.8,1.2,5.5]],
+ ['พาเลท',[26,7.5,14],[18.6,1.4,5.5]],
+];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;
+ if(i===0&&a<.8){p=[-17,15,15];t=[4,1,3];f=1.15;}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);
+ [...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}
+ tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>goCam(i)));
+controls.addEventListener('start',()=>{tw=null;[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+/* ---------- controls ---------- */
+const SP=[.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SP.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(s){st.speed=s;SP.forEach((v,i)=>$('sp'+i).setAttribute('aria-pressed',v===s))}
+SP.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+const cutMats=[mat.barrel,mat.moldA,mat.moldB];
+function setCut(v){st.cut=v;$('cut').setAttribute('aria-pressed',v);cutMats.forEach(m=>{m.transparent=v;m.opacity=v?.28:1;m.depthWrite=!v;m.needsUpdate=true});}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+
+/* ---------- readouts ---------- */
+const zn=ZONES.map(z=>z[1]);
+function readouts(k,p){
+ $('stName').textContent=ST[ph].n;
+ $('stTime').textContent=`รอบที่ ${k+1} · ${p.toFixed(1)} / ${CYC} วินาที`;
+ $('stDesc').textContent=ST[ph].d;
+ ST.forEach((s,i)=>{$('sf'+i).style.width=(i<ph?100:i>ph?0:(p-s.a)/(s.b-s.a)*100).toFixed(1)+'%';$('sg'+i).classList.toggle('on',i===ph)});
+ ZONES.forEach((z,i)=>{zn[i]+= (z[1]-zn[i])*.3+(Math.random()-.5)*.6;$('zf'+i).style.width=(zn[i]/260*100).toFixed(1)+'%';$('zv'+i).textContent=zn[i].toFixed(1)+'°C'});
+ const pr=p>=1&&p<2.4?1350*Math.min(1,seg(p,1,1.5)*1.1):p>=2.4&&p<3.6?700:p>=3.8&&p<6?80:0;
+ const cl=p<1?(p>.8?2000*seg(p,.8,1):0):p<6.6?2000:p<6.8?2000*(1-seg(p,6.6,6.8)):0;
+ const f={pr:Math.round(pr).toLocaleString(),sp:Math.round(-sv/.8*320),rpm:p>=3.8&&p<6?85:0,cl:Math.round(cl).toLocaleString(),mt:pT,ct:p.toFixed(1)};
+ for(const x in f)$('f_'+x).textContent=f[x];
+ const T=st.T,prod=T>=6.6?Math.floor((T-6.6)/CYC)+1:0,box=T>=TA0+5.8?Math.floor((T-TA0-5.8)/CYC)+1:0,pal=T>=taOf(6)+6?Math.floor((T-taOf(6)-6)/(6*CYC))+1:0;
+ $('cProd').textContent=prod;$('cBox').textContent=box;$('cPal').textContent=pal;
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),lastR=0;
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!st.paused)st.T+=dt*st.speed;
+ const {k,p}=update(st.T);
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null;}
+ controls.update();
+ renderer.render(scene,camera);
+ placeLabels();
+ if(now-lastR>110){readouts(k,p);lastR=now;}
+ requestAnimationFrame(frame);
+}
+function start(d){
+ Object.assign(st,{T:+d.T||0,speed:SP.includes(d.speed)?d.speed:1,paused:!!d.paused,cut:d.cut!==false,lab:d.lab!==false});
+ setSpeed(st.speed);setPaused(st.paused);setCut(st.cut);setLab(st.lab);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);
+ requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,cut:st.cut,lab:st.lab,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

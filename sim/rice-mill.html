@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงสีข้าว 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงสีข้าว ตั้งแต่รถบรรทุกเทข้าวเปลือกลงหลุมรับ กระพ้อลำเลียง เครื่องทำความสะอาด หอบอบลดความชื้น เครื่องกะเทาะเปลือกลูกยาง โต๊ะแยกข้าวเปลือก เครื่องขัดขาว ตะแกรงคัดขนาด เครื่องคัดสีด้วยกล้อง จนบรรจุกระสอบและเรียงพาเลท แกลบส่งไปเป็นเชื้อเพลิงหม้อไอน้ำ รำและปลายข้าวแยกเก็บ เมล็ดข้าวเปลี่ยนสีจากเหลืองเป็นน้ำตาลเป็นขาว ติดตามเมล็ดข้าวได้ (rice mill simulation, paddy to white rice)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12110d;--pan:#1c1a14;--ln:#322e23;--ink:#f2efe6;--mu:#aaa392;--acc:#d9b44a;--rice:#f3efe6;--brown:#b88a4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:74ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>โรงสีข้าว</h1>
+  <p>ข้าวเปลือก <i>→</i> ทำความสะอาด <i>→</i> อบลดความชื้น <i>→</i> กะเทาะเปลือก <i>→</i> แยกข้าวเปลือก <i>→</i> ขัดขาว <i>→</i> คัดขนาด <i>→</i> คัดสี <i>→</i> บรรจุกระสอบ</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#a9c8dc;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(16,15,11,.82);border:1px solid #4a4434;white-space:nowrap;color:#f2efe6}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#a8a08c}
+.lab.on{background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(16,15,11,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(16,15,11,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">ข้าวเปลือก 10 ตัน/ชม.</b><span id="hSub">กด "ติดตามเมล็ดข้าว" เพื่อดูข้าวเปลือกกลายเป็นข้าวสาร</span></div>
+    <div class="cnt">ข้าวเปลือกเข้า <b id="cIn">0</b> ตัน · ข้าวสาร <b id="cBag">0</b> กระสอบ<br>แกลบ <b id="cHusk">0</b> ตัน · ไฟจากแกลบ <b id="cKw">0</b> kW</div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600}
+.btn.alt{border-color:var(--rice);color:var(--rice)}
+.btn.alt[aria-pressed=true]{background:var(--rice);color:#1c1a14}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><button class="btn alt" id="follow" aria-pressed="false">ติดตามเมล็ดข้าว</button><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ผนังโปร่ง (เห็นข้างใน)</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:75ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#2c281e;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--rice)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:var(--rice);font-weight:600}
+@media(max-width:600px){.sg .n{writing-mode:vertical-rl;height:7.5em}}
+.yl{display:flex;height:34px;border-radius:6px;overflow:hidden;margin-bottom:8px}
+.yl div{background:var(--c);display:grid;place-items:center;font-size:13px;color:#1a1300;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap}
+.ylk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-bottom:20px}
+.ylk span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);vertical-align:-1px;margin-right:6px}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของเมล็ดข้าว</h2>
+  <p class="sub">เมล็ดข้าวขึ้นกระพ้อ (bucket elevator) ไปด้านบนของแต่ละเครื่อง แล้วไหลลงด้วยน้ำหนักตัวเองผ่านเครื่องนั้น วนแบบนี้ทุกขั้น</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ข้าวเปลือก 100 กก. ได้อะไรบ้าง</h2>
+  <p class="sub">สัดส่วนโดยประมาณของโรงสีทั่วไป ขึ้นกับพันธุ์ข้าวและความชื้น</p>
+  <div class="yl" id="yl"></div>
+  <div class="ylk" id="ylk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง โรงสีขนาด 10 ตันข้าวเปลือก/ชม.</p>
+</section>
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละเครื่อง</h2>
+  <p class="sub">โรงสีข้าวสมัยใหม่ใช้แรงลม แรงเหวี่ยง และกล้อง แทนการตำแบบดั้งเดิม</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['รับข้าวเปลือกและทำความสะอาด','#d9b44a','รถเทข้าวเปลือกลงหลุมรับ กระพ้อยกขึ้นตะแกรงสั่นที่แยกฟาง หิน ดิน และเมล็ดลีบออก',['ชั่งน้ำหนักและวัดความชื้นตอนรับซื้อ','แม่เหล็กดักเศษเหล็ก']],
+ ['อบลดความชื้น','#e8933a','ข้าวเปลือกไหลลงในหอบอบช้า ๆ สวนกับลมร้อน จนความชื้นลดลงเหลือ ~14% เพื่อไม่ให้หักตอนสี',['ลมร้อนจากหม้อไอน้ำที่เผาแกลบ','ข้าวชื้นสีแล้วหักมาก']],
+ ['กะเทาะเปลือก','#b88a4a','ลูกยาง 2 ลูกหมุนเร็วไม่เท่ากัน ถูเปลือกให้หลุดออกจากเมล็ด ลมดูดแกลบแยกไปตามท่อ',['ได้ข้าวกล้อง','แกลบไปเป็นเชื้อเพลิงหม้อไอน้ำ']],
+ ['แยกข้าวเปลือก','#a47a40','โต๊ะเอียงสั่นแยกข้าวเปลือกที่ยังกะเทาะไม่หลุดออกจากข้าวกล้อง แล้วส่งวนกลับไปกะเทาะใหม่',['ใช้ความต่างของน้ำหนักและผิว']],
+ ['ขัดขาวและคัดขนาด','#f3efe6','หินขัดและตะแกรงในเครื่องขัดขาวขูดชั้นรำออก แล้วตะแกรงหมุนแยกข้าวต้นกับปลายข้าว',['รำนำไปทำน้ำมันรำข้าวและอาหารสัตว์','ปลายข้าวขายแยก']],
+ ['คัดสีและบรรจุ','#5ec8f0','กล้องความเร็วสูงส่องเมล็ดที่ไหลผ่าน หัวพ่นลมยิงเมล็ดสีผิดปกติทิ้ง แล้วชั่งบรรจุกระสอบ',['ยิงลมได้หลายพันครั้งต่อวินาที (ของจริง)','กระสอบละ 50 กก. พาเลทละ 20 กระสอบ']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const YL=[['ข้าวต้น',56,'#f3efe6'],['ปลายข้าว',10,'#d8d0bd'],['รำ',10,'#c9a66a'],['แกลบ',22,'#8a6a3a'],['สูญเสีย/ความชื้น',2,'#6b6555']];
+$('yl').innerHTML=YL.map(y=>`<div style="flex:${y[1]};--c:${y[2]}">${y[1]>=8?y[1]+'%':''}</div>`).join('');
+$('ylk').innerHTML=YL.map(y=>`<span style="--c:${y[2]}">${y[0]} ${y[1]}%</span>`).join('');
+const FIGS=[['tph','ข้าวเปลือกเข้า','ตัน/ชม.'],['mc','ความชื้นหลังอบ','%'],['dry','ลมร้อนหออบ','°C'],['hr','ข้าวต้น','%'],['wh','ความขาว','องศา'],['rej','คัดสีทิ้ง','%']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const _cpg=THREE.CurvePath.prototype.getPoint;THREE.CurvePath.prototype.getPoint=function(t,o){const r=_cpg.call(this,t);return o&&r?o.copy(r):r};
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c8dc);scene.fog=new THREE.Fog(0xa9c8dc,70,160);
+const camera=new THREE.PerspectiveCamera(40,1,.03,300);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=1.2;controls.maxDistance=90;
+scene.add(new THREE.HemisphereLight(0xf2f6fa,0x4a4430,.7));
+const sun=new THREE.DirectionalLight(0xfff3dc,.95);sun.position.set(-14,34,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:20,bottom:-20,near:1,far:90});sun.target.position.set(-6,0,2);scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const mat={ground:M(0x6f8a48,{roughness:1}),conc:M(0xb6b2a6,{roughness:.9}),steel:M(0xb7bfc6,{metalness:.6,roughness:.35}),galv:M(0xa9b1b6,{metalness:.55,roughness:.45}),
+ green:M(0x2f7a4a,{roughness:.5}),red:M(0xc8402e,{roughness:.5}),blue:M(0x2a6fb0,{roughness:.5}),dark:M(0x2b2e30,{roughness:.7}),white:M(0xeceae4,{roughness:.6}),yellow:M(0xf2b600,{roughness:.5}),
+ roof:M(0x8a3a2a,{roughness:.7}),wood:M(0xb08a56,{roughness:.9}),paddy:M(0xd9b44a,{roughness:.9}),husk:M(0x8a6a3a,{roughness:1}),bran:M(0xc9a66a,{roughness:1}),
+ glass:new THREE.MeshPhysicalMaterial({color:0xe9f2f8,transparent:true,opacity:.22,roughness:.1,depthWrite:false,side:THREE.DoubleSide}),
+ duct:new THREE.MeshStandardMaterial({color:0xc7cdd2,transparent:true,opacity:.3,roughness:.3,depthWrite:false}),glow:M(0x2a0c04,{emissive:0xff6a1a,emissiveIntensity:1.1}),
+ bag:M(0xeae4d2,{roughness:.9})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=28,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+/* ground */
+const gr=add(new THREE.PlaneGeometry(260,260),mat.ground,0,0,0);gr.rotation.x=-Math.PI/2;gr.castShadow=false;
+B(48,.05,20,mat.conc,-4,.025,2).castShadow=false;B(14,.05,8,mat.conc,-30,.025,0).castShadow=false;
+/* ---------- main path ---------- */
+const PTS=[];const MK={};
+function p(x,y,z,tag){PTS.push(V(x,y,z));if(tag)MK[tag]=PTS.length-1}
+p(-26.5,.35,0,'pit');p(-23.2,.35,0);p(-23.2,7.6,0,'e1');p(-20.6,6.2,0);p(-19.4,4.0,0,'clean');p(-18.3,3.0,0);p(-17.2,.4,0);p(-16.6,.4,0);p(-16.6,9.6,0,'e2');p(-15,9.1,0,'dry');p(-15,1.3,0);p(-13.2,.4,0);p(-12.8,.4,0);p(-12.8,6.4,0,'e3');p(-10.6,4.0,0,'husk');p(-10.6,1.6,0);
+p(-8.9,.4,0);p(-8.5,.4,0);p(-8.5,5.6,0,'e4');p(-6.6,3.0,0,'sep');p(-5.4,2.4,0);p(-4.6,.4,0);p(-4.1,.4,0);p(-4.1,6.4,0,'e5');p(-2,4.5,0,'white');p(-2,1.3,0);
+p(-.3,.4,0);p(.1,.4,0);p(.1,5.8,0,'e6');p(2,3.4,0,'grade');p(3,2.6,0);p(3.6,.4,0);p(4.1,.4,0);p(4.1,6.6,0,'e7');p(6,4.6,0,'sort');p(6,1.9,0);p(7.4,.4,0);p(7.9,.4,0);p(7.9,6,0,'e8');p(10,4.2,0,'bag');p(10,2.4,0,'end');
+const curve=new THREE.CurvePath();for(let i=0;i<PTS.length-1;i++)curve.add(new THREE.LineCurve3(PTS[i],PTS[i+1]));const LEN=curve.getLength();
+const lens=curve.getCurveLengths();const sOf=i=>i?lens[i-1]:0;
+const SM={};for(const k in MK)SM[k]=sOf(MK[k]);
+const VG=1.8,RATE=7,LIFE=LEN/VG;
+const cPaddy=new THREE.Color(0xd9b44a),cBrown=new THREE.Color(0xb88a4a),cWhite=new THREE.Color(0xf6f3ea);
+function grainCol(s,o){if(s<SM.husk+2)return o.copy(cPaddy);if(s<SM.white+1)return o.copy(cPaddy).lerp(cBrown,clamp((s-SM.husk-2)/1.2,0,1));return o.copy(cBrown).lerp(cWhite,clamp((s-SM.white-1)/2,0,1))}
+/* side streams */
+const SIDE=[{p:[[-10.1,2.4,.4],[-10.1,6.2,1.2],[-10.1,6.6,6],[-10.1,4.8,8.4]],c:0x8a6a3a,r:6,v:3.2,lab:'husk'},
+ {p:[[-1.6,1.8,.5],[-1.6,4.6,2],[-1.6,4.4,4.8],[-1.6,2.6,5.4]],c:0xc9a66a,r:3,v:2.6},
+ {p:[[2.8,2.2,.4],[2.8,2.2,2.6],[2.8,1.4,3.4]],c:0xd8d0bd,r:2,v:1.6},
+ {p:[[6.3,2.2,.4],[6.6,1.6,1.8],[6.6,1.0,2.6]],c:0x6b4a2a,r:.8,v:1.4},
+ {p:[[-5.6,2.2,-.5],[-5.6,.5,-1.3],[-12.6,.45,-1.3],[-12.8,.45,-.3]],c:0xd9b44a,r:1.5,v:1.6}];
+SIDE.forEach(s=>{const c=new THREE.CurvePath();for(let i=0;i<s.p.length-1;i++)c.add(new THREE.LineCurve3(V(...s.p[i]),V(...s.p[i+1])));s.curve=c;s.L=c.getLength();s.n=Math.ceil(s.L/s.v*s.r)+2});
+
+/* ---------- structures ---------- */
+// intake: weighbridge, truck, pit
+B(8,.15,3.2,mat.conc,-30,.08,0);B(3,.3,3,M(0x55595c,{roughness:.8}),-26.5,.2,0);for(let i=0;i<8;i++)B(.06,.04,2.8,mat.dark,-27.8+i*.38,.37,0);
+const truck=new THREE.Group();truck.position.set(-31,0,0);scene.add(truck);
+B(1.6,1.9,2.3,M(0x2a6fb0,{roughness:.45}),-2.6,1.4,0,truck);B(1.5,.8,.05,M(0x223040,{roughness:.2}),-3.4,1.9,0,truck).rotation.y=Math.PI/2;B(6,.3,2.3,mat.dark,0,.65,0,truck);
+for(const x of [-2.6,.8,2.2])for(const z of [-1.05,1.05])Cy(.45,.45,.3,mat.dark,'z',x,.45,z,truck,16);
+const bedPivot=new THREE.Group();bedPivot.position.set(2.9,.85,0);truck.add(bedPivot);const bed=new THREE.Group();bed.position.set(-1.9,0,0);bedPivot.add(bed);
+B(4,.1,2.3,M(0xc8402e,{roughness:.5}),0,.05,0,bed);for(const z of [-1.12,1.12])B(4,1.0,.06,M(0xc8402e,{roughness:.5}),0,.55,z,bed);B(.06,1.0,2.3,M(0xc8402e,{roughness:.5}),-2,.55,0,bed);
+const pile=add(new THREE.BoxGeometry(3.8,.8,2.1),mat.paddy,0,.5,0,bed);
+const fallI=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,5,4),mat.paddy,140);fallI.frustumCulled=false;scene.add(fallI);
+// elevators
+const ELV=[[-23.2,7.6],[-16.6,9.6],[-12.8,6.4],[-8.5,5.6],[-4.1,6.4],[.1,5.8],[4.1,6.6],[7.9,6]];
+const bucketsI=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.08,.18),mat.blue,ELV.length*40);bucketsI.frustumCulled=false;scene.add(bucketsI);
+const elvMat=CM(0x2f7a4a,{roughness:.5});
+ELV.forEach(([x,h])=>{B(.55,h,.4,elvMat,x,h/2,0);B(.8,.8,.6,mat.green,x,h+.3,0);B(.8,.7,.7,mat.green,x,.35,0);Cy(.3,.3,.5,mat.dark,'z',x+.2,h+.5,.4,scene,14)});
+// pre-cleaner
+B(2.2,1.1,1.6,CM(0xeceae4,{roughness:.6}),-19,3.6,0);const screen=B(2.0,.05,1.4,mat.galv,-19,3.5,0);screen.rotation.z=-.12;for(const s of [-1,1])for(const e of [-1,1])B(.12,3.1,.12,mat.galv,-19+e*1,1.55,s*.7);
+// dryer tower
+B(2.2,9,2.2,CM(0xc7cdd2,{metalness:.5,roughness:.4}),-15,4.6,0);for(let i=0;i<8;i++)B(2.24,.06,2.24,mat.galv,-15,1+i*1.1,0);
+B(1.8,1.6,1.6,mat.red,-15,.8,-2.4);Cy(.35,.35,3,mat.galv,'y',-15,2.6,-2.4,scene,14);add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-15,4,-2.4),V(-15,4.5,-1.4),V(-15,4.4,-1.1)]),10,.3,10),mat.galv,0,0,0);
+// husker
+B(1.8,1.4,1.4,CM(0x2f7a4a,{roughness:.5}),-10.6,2.5,0);B(1.8,1.5,1.4,mat.green,-10.6,.75,0);const r1=Cy(.28,.28,1.0,mat.dark,'z',-10.75,2.6,0,scene,20),r2=Cy(.28,.28,1.0,mat.dark,'z',-10.2,2.6,0,scene,20);B(.5,.6,.5,mat.galv,-10.6,3.5,0);
+// separator (tray)
+B(2.2,1.6,1.6,mat.green,-6.4,.8,0);const tray=B(2.0,.08,1.4,mat.galv,-6.4,2.55,0);tray.rotation.z=.1;B(2.2,.12,1.6,mat.green,-6.4,1.62,0);
+// whitener
+Cy(.6,.45,2.4,CM(0x2a6fb0,{roughness:.45}),'y',-2,2.8,0,scene,24);B(1.2,1.6,1.2,mat.blue,-2,.8,0);const stone=Cy(.35,.25,1.6,M(0xd8d0c0,{roughness:.9}),'y',-2,2.8,0,scene,10);
+// grader
+B(2,1.6,1.4,mat.white,2,.8,0);const sifter=Cy(.55,.55,1.8,CM(0xeceae4,{roughness:.6}),'x',2,2.6,0,scene,20);
+// color sorter
+B(1.8,2.8,1.4,M(0xeceae4,{roughness:.5}),6,2.1,0);B(1.82,.2,1.42,mat.blue,6,3.6,0);B(1.2,.6,.05,M(0x0a1a2a,{emissive:0x2a8fd0,emissiveIntensity:.6}),6,2.8,.71);
+const camLed=B(1.2,.04,.05,M(0x111111,{emissive:0x5ec8f0,emissiveIntensity:1.5}),6,2.0,.72);
+// bagging
+Cy(.7,.2,1.2,mat.galv,'y',10,4.0,0,scene,4).rotation.y=Math.PI/4;for(const s of [-1,1])for(const e of [-1,1])B(.1,3.4,.1,mat.galv,10+e*.6,1.7,s*.6);
+const bagF=new THREE.Group();scene.add(bagF);const bagMesh=add(new THREE.CylinderGeometry(.3,.33,1,12),mat.bag,0,.5,0,bagF);
+B(4.4,.06,.7,mat.dark,12.2,.55,0);B(4.4,.2,.74,mat.white,12.2,.42,0);
+const bagsI=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.26,.55),mat.bag,40);bagsI.castShadow=true;bagsI.frustumCulled=false;scene.add(bagsI);
+for(const z of [-.5,0,.5])B(1.9,.12,.25,mat.wood,15.6,.06,z+.1);
+const smallBags=[];
+// husk boiler + bins
+B(3,3.6,2.6,M(0x8a8c8e,{roughness:.6}),-10,1.8,9.4);B(2.6,.6,.05,mat.glow,-10,1.2,8.08);Cy(.35,.45,10,mat.galv,'y',-8.4,5,10.2,scene,16);
+Cy(.9,.4,1.6,mat.galv,'y',-10.1,5.4,6,scene,20);
+B(2.4,1.2,1.6,M(0x7a6a50,{roughness:.9}),-13.2,.6,9.4);const huskHeap=add(new THREE.ConeGeometry(1.3,.9,14),mat.husk,-13.2,1.4,9.4);
+B(1.3,2.6,1.3,mat.galv,-1.6,1.3,5.6);B(1.0,1.4,1.0,mat.galv,2.8,.7,3.6);B(.9,1.0,.9,mat.red,6.6,.5,2.8);
+const smokeI=new THREE.InstancedMesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshLambertMaterial({color:0xd9dcde,transparent:true,opacity:.35,depthWrite:false}),24);smokeI.frustumCulled=false;scene.add(smokeI);
+// building shell (roof)
+{const roofG=new THREE.Group();scene.add(roofG);for(const z of [-1,1]){const r=B(36,.12,4.8,mat.roof,-6,10.6+(z>0?-.7:-.7),z*2.2);r.rotation.x=-z*.28}
+ for(let x=-24;x<=12;x+=4)for(const z of [-3.6,3.6])B(.2,10,.2,mat.galv,x,5,z);}
+// ducts
+SIDE.forEach(s=>{for(let i=0;i<s.p.length-1;i++){const a=V(...s.p[i]),b=V(...s.p[i+1]),L=a.distanceTo(b);const m=add(new THREE.CylinderGeometry(.16,.16,L,10,1,true),mat.duct,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);m.castShadow=false;m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())}});
+// chutes along main path (non-elevator diagonal links)
+for(let i=0;i<PTS.length-1;i++){const a=PTS[i],b=PTS[i+1];if(Math.abs(a.x-b.x)<.05)continue;const L=a.distanceTo(b),m=add(new THREE.CylinderGeometry(.09,.09,L,8,1,true),mat.duct,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);m.castShadow=false;m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())}
+/* grains */
+const gGrain=new THREE.SphereGeometry(.05,6,4);gGrain.scale(1.8,.8,.8);
+const NG=Math.ceil(LIFE*RATE)+10;const grains=new THREE.InstancedMesh(gGrain,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),NG);grains.frustumCulled=false;scene.add(grains);grains.setColorAt(0,cPaddy);
+const NS=SIDE.reduce((a,s)=>a+s.n,0);const sideI=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),NS);sideI.frustumCulled=false;scene.add(sideI);sideI.setColorAt(0,cPaddy);
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tv=V(0,0,0),tc=new THREE.Color();
+
+/* ---------- labels ---------- */
+const LB=[['รถเทข้าวเปลือก',[-31,3.2,0]],['หลุมรับ + กระพ้อ',[-24,8.8,0]],['ตะแกรงทำความสะอาด',[-19,4.6,0]],['หออบลดความชื้น',[-15,9.8,0]],['กะเทาะเปลือก',[-10.6,4.2,0]],['แยกข้าวเปลือก',[-6.4,3.3,0]],['ขัดขาว',[-2,4.6,0]],['คัดขนาด',[2,3.8,0]],['คัดสีด้วยกล้อง',[6,4.3,0]],['บรรจุกระสอบ',[10,5.1,0]],['หม้อไอน้ำเผาแกลบ',[-10,4.2,9.4]],['ถังรำ',[-1.6,3.2,5.6]],['ปลายข้าว',[2.8,1.8,3.6]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const STN=[{n:'รับ + ทำความสะอาด',a:0,b:SM.e2,c:'#d9b44a',lab:2},{n:'อบลดความชื้น',a:SM.e2,b:SM.e3,c:'#e8933a',lab:3},{n:'กะเทาะเปลือก',a:SM.e3,b:SM.e4,c:'#b88a4a',lab:4},{n:'แยกข้าวเปลือก',a:SM.e4,b:SM.e5,c:'#a47a40',lab:5},
+ {n:'ขัดขาว',a:SM.e5,b:SM.e6,c:'#efe6d0',lab:6},{n:'คัดขนาด',a:SM.e6,b:SM.e7,c:'#d8d0bd',lab:7},{n:'คัดสี',a:SM.e7,b:SM.e8,c:'#5ec8f0',lab:8},{n:'บรรจุ',a:SM.e8,b:LEN,c:'#9da5ad',lab:9}];
+$('trk').innerHTML=STN.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${(s.b-s.a).toFixed(1)};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.n}</div></div>`).join('');
+const pv=V(0,0,0);let follow=null,fPos=V(0,0,0),fSt=-1,fProg=0;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight,act=follow&&fSt>=0?STN[fSt].lab:-1;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,3,4,6,8,10].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',i===act)});}
+
+/* ---------- state ---------- */
+let st={T:60,speed:1,paused:false,lab:true,cut:true};
+const TRUCK=50,BAGT=5,PAL=20;
+function update(T){
+ // truck cycle
+ const tc2=(T%TRUCK)/TRUCK;let tx=-31,tilt=0,pileS=1;
+ if(tc2<.12){tx=-44+13*E(tc2/.12)}else if(tc2<.2)tilt=.75*E((tc2-.12)/.08);else if(tc2<.75){tilt=.75;pileS=1-(tc2-.2)/.55}else if(tc2<.83){tilt=.75*(1-E((tc2-.75)/.08));pileS=0}else{tx=-31-13*E((tc2-.83)/.17);pileS=0}
+ if(tc2<.12)pileS=1;truck.position.x=tx;bedPivot.rotation.z=tilt;pile.visible=pileS>.02;pile.scale.set(1,Math.max(.02,pileS),1);pile.position.y=.1+.4*pileS;
+ const dumping=tc2>.2&&tc2<.75;
+ for(let i=0;i<140;i++){if(!dumping){fallI.setMatrixAt(i,Z0);continue}const f=(T*1.8+i*.0071*7)%1;dm.position.set(-27.9+f*1.2+Math.sin(i)*.1,1.6-f*1.3,(hsh(i)-.5)*1.8);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();fallI.setMatrixAt(i,dm.matrix)}fallI.instanceMatrix.needsUpdate=true;
+ // elevators buckets
+ let bi=0;ELV.forEach(([x,h])=>{for(let k=0;k<40;k++){const f=((T*.8+k/40)%1),loop=2*h+.4;let d=f*loop,y,z;if(d<h){y=.3+d;z=-.1}else if(d<h+.2){y=h+.3;z=0}else if(d<2*h+.2){y=h+.3-(d-h-.2);z=.1}else{y=.3;z=0}
+  dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();bucketsI.setMatrixAt(bi++,dm.matrix)}});bucketsI.instanceMatrix.needsUpdate=true;
+ // machine motion
+ screen.position.x=-19+.04*Math.sin(T*25);tray.position.x=-6.4+.05*Math.sin(T*18);r1.rotation.y=T*20;r2.rotation.y=-T*14;stone.rotation.y=T*15;sifter.rotation.x=T*2;camLed.material.emissiveIntensity=1.2+Math.sin(T*30)*.4;
+ // grains
+ const i1=Math.floor(T*RATE),i0=Math.max(0,Math.floor((T-LIFE)*RATE));let k=0,fHas=false;
+ for(let i=i1;i>=i0&&k<NG;i--){const s=VG*(T-i/RATE);if(s<0||s>LEN)continue;const isF=follow&&follow.i===i;
+  // sorter reject drops out of main stream
+  if(i%53===11&&s>SM.sort+1.2&&!isF)continue;
+  curve.getPointAt(s/LEN,tv);const j=hsh(i)*.24-.12,j2=hsh(i*7)*.24-.12;
+  dm.position.set(tv.x+j*.5,tv.y+j2*.4,tv.z+j);dm.rotation.set(0,i,0);dm.scale.setScalar(isF?2.4:1);dm.updateMatrix();grains.setMatrixAt(k,dm.matrix);grainCol(s,tc);if(isF)tc.setHex(0xff4fa0);grains.setColorAt(k,tc);k++;
+  if(isF){fPos.copy(tv);fHas=true;fSt=STN.findIndex(t=>s>=t.a&&s<t.b);if(fSt>=0)fProg=(s-STN[fSt].a)/(STN[fSt].b-STN[fSt].a)}}
+ for(;k<NG;k++)grains.setMatrixAt(k,Z0);grains.instanceMatrix.needsUpdate=true;grains.instanceColor.needsUpdate=true;
+ let si=0;SIDE.forEach(sd=>{tc.setHex(sd.c);for(let j=0;j<sd.n;j++){const u=((T*sd.v/sd.L)+j/sd.n)%1;sd.curve.getPointAt(u,tv);dm.position.set(tv.x+(hsh(j*3)-.5)*.12,tv.y,tv.z+(hsh(j*5)-.5)*.12);dm.rotation.set(0,j,0);dm.scale.setScalar(sd.c===0x8a6a3a?1.3:1);dm.updateMatrix();sideI.setMatrixAt(si,dm.matrix);sideI.setColorAt(si,tc);si++}});
+ sideI.instanceMatrix.needsUpdate=true;sideI.instanceColor.needsUpdate=true;
+ // smoke
+ for(let i=0;i<24;i++){const f=(T*.15+i/24)%1;dm.position.set(-8.4+f*3+Math.sin(i)*.3,10+f*6,10.2+f*1.5);dm.scale.setScalar(.6+f*2.5);dm.rotation.set(0,0,0);dm.updateMatrix();smokeI.setMatrixAt(i,dm.matrix)}smokeI.instanceMatrix.needsUpdate=true;
+ // bagging
+ const bc=(T%BAGT)/BAGT,bn=Math.floor(T/BAGT);bagF.position.set(10,.55,0);bagMesh.scale.set(1,.3+.7*clamp(bc/.7,0,1),1);bagMesh.position.y=.5*bagMesh.scale.y;
+ let gi=0;for(let n=Math.max(0,bn-PAL-4);n<bn;n++){const t=T-(n+1)*BAGT;let x,y,z,ry=0;const slot=n%PAL,pal=Math.floor(n/PAL),palDone=(pal+1)*PAL*BAGT+3;if(T>palDone&&Math.floor(bn/PAL)>pal)continue;
+  if(t<2.2){x=10.5+3.6*E(t/2.2);y=.72;z=0}else if(t<3){const u=E((t-2.2)/.8),lv=Math.floor(slot/4),c=slot%4;const tx2=15.15+(c%2)*.92,tz=(c<2?-.3:.3)+.1;x=14.1+(tx2-14.1)*u;y=.72+(.25+lv*.27-.72)*u+Math.sin(Math.PI*u)*.4;z=tz*u;ry=0}else{const lv=Math.floor(slot/4),c=slot%4;x=15.15+(c%2)*.92;y=.25+lv*.27;z=(c<2?-.3:.3)+.1}
+  dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(1,1,1);dm.updateMatrix();bagsI.setMatrixAt(gi++,dm.matrix)}
+ for(;gi<40;gi++)bagsI.setMatrixAt(gi,Z0);bagsI.instanceMatrix.needsUpdate=true;
+ huskHeap.scale.set(1,.6+.4*((T*.01)%1),1);
+ if(follow){follow.has=fHas;if(!fHas&&T-follow.i/RATE>LIFE)follow.done=true}
+}
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมโรงสี',[-30,20,30],[-8,3,1]],['รถเท + ทำความสะอาด',[-23,6,10],[-24,3,0]],['หออบ + กะเทาะ',[-9,8,9],[-13,3.5,0]],['ขัดขาว + คัดสี',[3,6,8.5],[2,2.5,0]],['บรรจุกระสอบ',[16,5,7],[12.5,1.5,0]],['หม้อไอน้ำแกลบ',[-4,7,18],[-10,3,9]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-34,26,26];t=[-8,3,1];f=1.5}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+/* ---------- controls ---------- */
+const SPD=[.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(v){st.cut=v;$('cut').setAttribute('aria-pressed',v);cutMats.forEach(m=>{m.transparent=v;m.opacity=v?.32:1;m.depthWrite=!v;m.needsUpdate=true})}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+let fOff=V(2.2,1.8,3.4);
+function stopFollow(){follow=null;fSt=-1;$('follow').setAttribute('aria-pressed',false);$('follow').textContent='ติดตามเมล็ดข้าว'}
+$('follow').addEventListener('click',()=>{if(follow){stopFollow();return}
+ let i=Math.floor(st.T*RATE)+2;if(i%53===11)i++;follow={i};tw=null;$('follow').setAttribute('aria-pressed',true);$('follow').textContent='เลิกติดตาม';
+ [...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));controls.target.set(-26.5,.5,0);fOff.set(2.2,1.8,3.4);camera.position.copy(controls.target).add(fOff);});
+
+/* ---------- readouts ---------- */
+function readouts(){const T=st.T;$('cIn').textContent=(T/3600*10*60).toFixed(1);$('cBag').textContent=Math.floor(T/BAGT);$('cHusk').textContent=(T/3600*10*60*.22).toFixed(1);$('cKw').textContent=Math.round(700+Math.sin(T*.2)*15);
+ const f={tph:'10.0',mc:(14+Math.sin(T*.3)*.15).toFixed(1),dry:Math.round(55+Math.sin(T*.4)*1.5),hr:(56+Math.sin(T*.13)*.6).toFixed(1),wh:(42+Math.sin(T*.25)*.5).toFixed(1),rej:(1.9+Math.sin(T*.5)*.1).toFixed(1)};for(const x in f)$('f_'+x).textContent=f[x];
+ STN.forEach((s,i)=>{let w=0;if(follow&&fSt>=0)w=follow.done?100:i<fSt?100:i>fSt?0:clamp(fProg,0,1)*100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!!follow&&i===fSt&&!follow.done)});
+ const col=fSt<2?'ข้าวเปลือก (สีเหลือง)':fSt<4?'ข้าวกล้อง (สีน้ำตาล)':'ข้าวสาร (สีขาว)';
+ if(follow){$('hTitle').textContent=follow.done?'เมล็ดนี้ลงกระสอบแล้ว':`เมล็ดข้าว · ${fSt>=0?STN[fSt].n:''}`;$('hSub').textContent=follow.done?'กลายเป็นข้าวสารพร้อมส่งขาย':`ตอนนี้เป็น${col} · เมล็ดสีชมพูคือเมล็ดที่ติดตาม`}
+ else{$('hTitle').textContent='ข้าวเปลือก 10 ตัน/ชม.';$('hSub').textContent='กด "ติดตามเมล็ดข้าว" เพื่อดูข้าวเปลือกกลายเป็นข้าวสาร'}}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&follow.has&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fPos,.2);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>130){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:60;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

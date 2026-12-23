@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานอาหารสัตว์ 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงงานอาหารสัตว์อัดเม็ด รถบรรทุกเทข้าวโพดลงบ่อรับ กระพ้อ ไซโลวัตถุดิบ เครื่องบดค้อน ถังชั่งผสมสูตร เครื่องผสมใบริบบิ้น เครื่องปรับสภาพด้วยไอน้ำ เครื่องอัดเม็ดแบบแหวน เครื่องทำเย็น ตะแกรงร่อน บรรจุกระสอบ หุ่นยนต์เรียงพาเลท ติดตามเมล็ดข้าวโพดจนเป็นอาหารเม็ด (animal feed mill, pellet mill, batching simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--pan:#181b1f;--ln:#2c3238;--ink:#eef1f4;--mu:#9aa3ad;--acc:#c8a03a;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c8d4dc;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(15,17,19,.84);border:1px solid #3e4650;white-space:nowrap;color:#eef1f4}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#9aa3ad}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#0b0b0b;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#222a30;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:760px){.sg .n{writing-mode:vertical-rl;height:9em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top wrap"><h1>โรงงานอาหารสัตว์</h1><p>รถข้าวโพด <i>→</i> บ่อรับ <i>→</i> ไซโล <i>→</i> บดค้อน <i>→</i> ชั่งตามสูตร <i>→</i> ผสม <i>→</i> ปรับสภาพไอน้ำ <i>→</i> อัดเม็ด <i>→</i> ทำเย็น <i>→</i> ร่อน <i>→</i> บรรจุกระสอบ <i>→</i> พาเลท</p></header>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle"></b><span id="hSub"></span></div>
+    <div class="cnt">แบตช์ผสม <b id="cBt">0</b> · กระสอบ <b id="cBg">0</b><br>สถานะเครื่องผสม <b id="cMx">–</b></div>
+  </div>
+</section>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามเมล็ดข้าวโพด</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ตัวเครื่องโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+<section class="sec wrap">
+  <h2>เส้นทางของเมล็ดข้าวโพด</h2>
+  <p class="sub">ข้าวโพด กากถั่ว และวิตามิน ถูกบดและชั่งผสมตามสูตรทีละแบตช์ แล้วอัดเป็นเม็ดด้วยไอน้ำและแรงอัด</p>
+  <div class="trk" id="trk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ไม่ใช่ข้อมูลจากโรงงานจริง เวลาและขนาดในโมเดลย่อให้ดูง่าย</p>
+</section>
+
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">อาหารสัตว์อัดเม็ด (เช่น อาหารไก่ หมู ปลา) ผลิตเป็นแบตช์ผสม แล้วอัดเม็ดต่อเนื่อง</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const fmod=(a,b)=>((a%b)+b)%b;
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc8d4dc);scene.fog=new THREE.Fog(0xc8d4dc,70,180);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=1.5;controls.maxDistance=120;
+scene.add(new THREE.HemisphereLight(0xf4f6f8,0x4a4e52,.78));
+const sun=new THREE.DirectionalLight(0xfff6e6,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:22,bottom:-22,near:1,far:110});scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const MB=c=>new THREE.MeshBasicMaterial({color:c});
+const mat={floor:M(0x9aa0a4,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),ss:M(0xd4d9dd,{metalness:.7,roughness:.25}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ white:M(0xeceeee,{roughness:.6}),blue:M(0x2a6fb0,{roughness:.5}),green:M(0x2f8a4a,{roughness:.5}),red:M(0xc0392b,{roughness:.5}),orange:M(0xf07a1a,{roughness:.45,metalness:.2}),
+ grate:M(0x5a6068,{metalness:.5,roughness:.5}),conc:M(0xbdb8ac,{roughness:.9}),glass:new THREE.MeshPhysicalMaterial({color:0xdfeef6,transparent:true,opacity:.22,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ glow:M(0x401000,{emissive:0xff5a10,emissiveIntensity:1.1}),water:new THREE.MeshStandardMaterial({color:0x4a90c0,transparent:true,opacity:.7,roughness:.1})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function dome(r,m,x,y,z,p){const o=add(new THREE.SphereGeometry(r,24,10,0,Math.PI*2,0,Math.PI/2),m,x,y,z,p);return o}
+function cone(r,h,m,x,y,z,p,down=true){const o=add(new THREE.ConeGeometry(r,h,24),m,x,y,z,p);if(down)o.rotation.x=Math.PI;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const FLOWS=[];const UP=V(0,1,0);
+function pipe(pts,r,m,flow){const P=pts.map(p=>V(...p));for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=b.clone().sub(a),L=d.length();if(L<1e-3)continue;
+  const o=add(new THREE.CylinderGeometry(r,r,L,10,1,true),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=false}
+ for(let i=1;i<P.length-1;i++)add(new THREE.SphereGeometry(r*1.15,10,8),m,P[i].x,P[i].y,P[i].z).castShadow=false;
+ if(flow){const f=Object.assign({pl:PL(pts),s:.9,n:8,sp:.8},flow);FLOWS.push(f);return f}}
+function tex(draw,w=128,h=64){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+let _sd=7;const rnd=()=>(_sd=(_sd*16807)%2147483647)/2147483647;
+const beltTex=tex((g,w,h)=>{g.fillStyle='#2b2d30';g.fillRect(0,0,w,h);g.fillStyle='#3a3d40';for(let x=0;x<w;x+=16)g.fillRect(x,0,3,h)});
+const rollTex=tex((g,w,h)=>{g.fillStyle='#8a9096';g.fillRect(0,0,w,h);g.fillStyle='#5a6066';for(let x=0;x<w;x+=12)g.fillRect(x,0,5,h)});
+const MATS=[];
+function belt(x0,x1,y,z,w,speed,t=beltTex,legs=true,ax='x'){const L=Math.abs(x1-x0),tt=t.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);const c=(x0+x1)/2;
+ const g=new THREE.Group();scene.add(g);if(ax==='x')g.position.set(c,0,z);else{g.position.set(z,0,c);g.rotation.y=-Math.PI/2}
+ B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),0,y-.05,0,g);for(const s of [-1,1])B(L,.24,.07,mat.steel,0,y-.08,s*(w/2+.04),g);
+ if(legs)for(let x=-L/2+.4;x<L/2;x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,s*w/2,g);MATS.push({tt,speed:speed*Math.sign(x1-x0)});return g}
+/* robot */
+function makeRobot(p,o={}){const L1=o.L1||1.9,L2=o.L2||1.9,HS=o.HS||1.4,col=o.col||mat.orange;const base=new THREE.Group();base.position.copy(p);scene.add(base);Cy(.45,.55,.4,mat.dark,'y',0,.2,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.4;base.add(tur);Cy(.38,.42,.5,col,'y',0,.25,0,tur,20);B(.42,.55,.5,col,0,.72,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.4;tur.add(sh);Cy(.24,.24,.56,mat.dark,'z',0,0,0,sh,16);B(L1,.28,.3,col,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.19,.19,.42,mat.dark,'z',0,0,0,el,14);B(L2,.2,.22,col,L2/2,0,0,el);Cy(.15,.15,.5,mat.blue,'x',-.2,0,0,el,12);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.11,.11,.26,mat.dark,'z',0,0,0,wr,12);B(.08,.36,.08,mat.steel,0,-.2,0,wr);
+ const tool=new THREE.Group();tool.position.y=-.4;wr.add(tool);const t=o.tool||'grip';
+ if(t==='grip'){B(.5,.1,.3,mat.dark,0,-.05,0,tool);for(const z of [-.12,.12])B(.06,.2,.06,mat.steel,0,-.18,z,tool)}
+ else if(t==='vac'){B(.7,.06,.5,mat.dark,0,-.05,0,tool);for(const x of [-.28,.28])for(const z of [-.18,.18])Cy(.06,.04,.08,M(0x222),'y',x,-.12,z,tool,10)}
+ else if(t==='spray'){Cy(.1,.15,.2,mat.steel,'y',0,-.1,0,tool,14);Cy(.16,.16,.04,mat.ss,'y',0,-.22,0,tool,18)}
+ else if(t==='torch'){Cy(.05,.03,.3,mat.dark,'y',0,-.15,0,tool,10)}
+ return {base,tur,sh,el,wr,tool,p:p.clone(),L1,L2,HS}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;r.tur.rotation.y=Math.atan2(-dz,dx);const rr=Math.hypot(dx,dz),yv=W.y-r.p.y-r.HS,L1=r.L1,L2=r.L2;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const cyl=(r,pt,prev)=>{const dx=pt.x-r.p.x,dz=pt.z-r.p.z;let a=Math.atan2(-dz,dx);if(prev!==undefined){while(a-prev>Math.PI)a-=2*Math.PI;while(a-prev<-Math.PI)a+=2*Math.PI}return [a,Math.hypot(dx,dz),pt.y]};
+function pathAt(r,keys,u,out){let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;const k0=keys[i],k1=keys[i+1];const f=E((u-k0[0])/Math.max(1e-6,k1[0]-k0[0]));
+ let prev;const c=keys.map(k=>{const v=cyl(r,k[1],prev);prev=v[0];return v});const a=lerp(c[i][0],c[i+1][0],f),rr=lerp(c[i][1],c[i+1][1],f);return out.set(r.p.x+Math.cos(a)*rr,lerp(c[i][2],c[i+1][2],f),r.p.z-Math.sin(a)*rr)}
+const TIP=.62;
+/* particles */
+const NP=2000;const PART=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}),NP);PART.frustumCulled=false;scene.add(PART);PART.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0),ov2=V(0,0,0);
+let _n=0;function P(x,y,z,c,s=1){if(_n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();PART.setMatrixAt(_n,dm.matrix);PART.setColorAt(_n,tc.setHex(c));_n++}
+/* instanced item helper */
+function pool(geo,m,n){const im=new THREE.InstancedMesh(geo,m,n);im.castShadow=true;im.frustumCulled=false;scene.add(im);let k=0;const api={im,begin(){k=0},put(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,col){if(k>=n)return;dm.position.set(x,y,z);dm.rotation.set(rx,ry,rz);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(col!==undefined){if(!im.instanceColor)im.setColorAt(0,new THREE.Color());im.setColorAt(k,tc.setHex(col))}k++},end(){for(let i=k;i<n;i++)im.setMatrixAt(i,Z0);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}};return api}
+const fl_=add(new THREE.PlaneGeometry(300,300),M(0x7e868c,{roughness:1}),0,0,0);fl_.rotation.x=-Math.PI/2;fl_.castShadow=false;
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ================= MODEL ================= */
+const DEF_T=60,CUTOK=true;
+const HUD_T='โรงงานอาหารสัตว์อัดเม็ด',HUD_S='กด "ติดตามเมล็ดข้าวโพด" เพื่อดูเมล็ดกลายเป็นอาหารเม็ด',DONE_T='อาหารเม็ดบรรจุกระสอบขึ้นพาเลทแล้ว';
+const FOFF=[3,5,9];
+B(70,.04,22,mat.floor,-6,.02,-1).castShadow=false;
+const C_CORN=0xe8b020,C_MEAL=0xd8b878,C_MASH=0xb8905a,C_PEL=0x8a6a3a;
+
+/* truck + pit */
+const PITX=-36;B(4,.1,3.2,mat.grate,PITX,.06,4);B(4.2,.3,3.4,mat.dark,PITX,-.0,4);
+const truck=new THREE.Group();scene.add(truck);B(2.2,2,2.4,mat.green,3.2,1.6,0,truck);B(7,.35,2.4,mat.dark,0,.8,0,truck);for(const x of [-2.4,-1.1,3])for(const z of [-1.15,1.15])Cy(.55,.55,.4,mat.dark,'z',x,.55,z,truck,14);
+const tbed=new THREE.Group();tbed.position.set(-3.4,1,0);truck.add(tbed);B(5.6,1.6,2.4,M(0x8a9298),2.8,.8,0,tbed);const tload=B(5.2,.9,2.1,M(C_CORN,{roughness:1}),2.8,1.3,0,tbed);truck.rotation.y=0;
+B(.9,12,.9,mat.blue,-33.6,6,4);B(1.3,.9,1.3,mat.blue,-33.6,12.4,4);pipe([[-33.6,12.4,4],[-31,12,1.6]],.2,mat.steel);
+const SIL=[[-30,-2],[-30,1.6],[-30,5.2]];SIL.forEach(s=>{const c=Cy(1.6,1.6,7,M(0xc8ccd0,{metalness:.5}),'y',s[0],5.5,s[1],scene,28);cone(1.6,1.4,M(0xc8ccd0,{metalness:.5}),s[0],9.7,s[1],scene,false);cone(1.6,1.2,M(0xc8ccd0,{metalness:.5}),s[0],1.4,s[1]);for(const a of [0,1,2,3])B(.15,1.6,.15,mat.steel,s[0]+Math.cos(a*1.57+.78)*1.4,.8,s[1]+Math.sin(a*1.57+.78)*1.4)});
+B(4,.25,.25,mat.steel,-31,12,1.6).rotation.y=Math.PI/2;
+pipe([[-34,.3,4],[-33.6,.6,4],[-33.6,12.6,4],[-31,12.2,1.6],[-30,10,1.6]],.01,mat.steel,{col:C_CORN,n:20,sp:2.2,s:.9});
+/* hammer mill */
+pipe([[-30,.7,1.6],[-26,.7,1.6],[-24,2.6,0]],.18,mat.steel,{col:C_CORN,n:10,sp:1,s:.9});
+const HMX=-23;B(2,2.4,2,M(0x2a6fb0),HMX,1.2,0);B(1.4,1,1.4,mat.green,HMX,.5,-1.8);const hRot=Cy(.6,.6,1.6,mat.dark,'z',HMX,1.3,0,scene,6);cone(1,1.2,M(0x8a9298),HMX,3,0,scene,false).rotation.x=Math.PI;
+B(.8,8,.8,mat.blue,-20.6,4,0);pipe([[HMX+1,.4,0],[-20.6,.4,0]],.15,mat.steel,{col:C_MEAL,n:5,sp:.8,s:.8});
+/* dosing bins + scale */
+const BX=[-19.5,-18,-16.5,-15];const BC=[C_MEAL,0xc8a060,0xa07a4a,0xe8e0d0];BX.forEach((x,i)=>{Cy(.55,.55,2.2,M(0xd8dde2,{metalness:.4}),'y',x,7.2,-1.4,scene,16);cone(.55,.7,M(0xd8dde2,{metalness:.4}),x,5.75,-1.4)});
+for(const x of [-20.2,-14.3])for(const z of [-2.2,1.2])B(.25,8,.25,mat.yellow,x,4,z);B(6.2,.2,3.6,mat.grate,-17.2,5.2,-.5);B(6.2,.2,3.6,mat.grate,-17.2,8.4,-.5);
+pipe([[-20.6,8,0],[-19.5,8.6,-1.4],[-15,8.6,-1.4]],.12,mat.steel);
+const SCX=-17.2;const scale=B(2.4,1.2,1.6,M(0xb8bec4,{metalness:.5}),SCX,4.2,0);
+/* mixer */
+const MXX=-11.6,MXY=2.2;B(4.2,1.6,1.8,CM(0x8a9aa8,{metalness:.4}),MXX,MXY,0);for(const x of [-1.6,1.6])for(const z of [-.7,.7])B(.2,1.4,.2,mat.steel,MXX+x,.7,z);
+const rib=new THREE.Group();rib.position.set(MXX,MXY,0);scene.add(rib);Cy(.08,.08,4,mat.steel,'x',0,0,0,rib,10);for(let k=0;k<16;k++){const a=k*.8,x=-1.8+k*.24;B(.06,.06,.6,mat.ss,x,Math.cos(a)*.55,Math.sin(a)*.55,rib).rotation.x=a}
+B(1.2,.8,.8,mat.green,MXX+2.6,MXY,0);const gate=B(1.2,.06,.6,mat.dark,MXX,MXY-.83,0);
+pipe([[MXX,.8,0],[-8.4,.6,0],[-8.4,4.4,0],[-7.8,4.4,0]],.16,mat.steel);
+/* conditioner + pellet mill */
+const CDX=-6;Cy(.45,.45,3,M(0xd8dde2,{metalness:.5}),'x',CDX,3.6,0,scene,18);pipe([[CDX,4.1,0],[CDX,4.6,1.4],[CDX-2,4.6,1.4]],.07,M(0xc83030));
+B(1.2,2,1.2,mat.blue,CDX+.2,1,.0);const PMX=-3;B(2.4,1.6,2.2,mat.green,PMX,.8,0);const die=Cy(.95,.95,.55,M(0xc8ccd0,{metalness:.7,roughness:.25}),'z',PMX,2.6,0,scene,28);
+const dieIn=Cy(.7,.7,.57,M(0x3a3f44),'z',PMX,2.6,0,scene,24);const prolls=[0,1].map(i=>Cy(.28,.28,.5,mat.ss,'z',PMX+(i?.32:-.32),2.6,0,scene,14));B(2.2,2,.2,CM(0x8a9298),PMX,2.6,.45);B(1.4,1.2,1.2,M(0x2a6fb0),PMX,2.6,-1);
+pipe([[CDX+1.5,3.6,0],[PMX-.4,3.6,0],[PMX,3.2,0]],.12,mat.steel);
+/* cooler, screener, bins */
+const CLX=1.2;B(2,4.4,2,CM(0xc8ccd0,{metalness:.4}),CLX,2.2,0);B(1,1,1,mat.blue,CLX,4.9,-1.3);pipe([[PMX+.6,1.8,.6],[CLX-1,3.8,.6]],.14,mat.steel);
+const scr=new THREE.Group();scr.position.set(4.4,1.8,0);scene.add(scr);B(2.4,.5,1.4,M(0x8a9aa8,{metalness:.4}),0,0,0,scr);B(2.3,.04,1.3,mat.grate,0,.26,0,scr);B(2.6,1.5,1.6,mat.steel,4.4,.75,0);
+pipe([[CLX+1,.5,0],[3.2,2.3,0]],.12,mat.steel);B(.8,7.2,.8,mat.blue,6.4,3.6,0);pipe([[6.4,7.4,0],[8.5,7.4,0],[8.5,6.6,0]],.14,mat.steel);
+const FBX=8.5;Cy(1.1,1.1,2.4,M(0xd8dde2,{metalness:.4}),'y',FBX,5.2,0,scene,20);cone(1.1,1,M(0xd8dde2,{metalness:.4}),FBX,3.5,0);for(const a of [0,1,2,3])B(.12,3,.12,mat.steel,FBX+Math.cos(a*1.57+.78)*.95,1.5,Math.sin(a*1.57+.78)*.95);
+/* bagging + palletizing */
+B(1,1.2,1,M(0xb8bec4,{metalness:.5}),FBX,2.4,0);const bagHold=B(.7,.9,.45,M(0xf0ece0,{roughness:.9}),FBX,1.2,0);B(.4,.4,.4,mat.red,FBX+.9,1.3,.5);
+belt(FBX+.5,14,.8,0,.9,1.0);const RB=makeRobot(V(15.6,0,2),{tool:'grip',L1:1.9,L2:1.9,HS:1.3});const PLX=16.6,PLZ=3.8;B(2.2,.16,1.6,M(0xa0763e),PLX,.08,PLZ);
+const bags=pool(new THREE.BoxGeometry(.9,.28,.55),M(0xf0ece0,{roughness:.9}),70);
+const pel=pool(new THREE.CylinderGeometry(.03,.03,.09,6),M(C_PEL),60);
+/* timing */
+const MBT=20,BP=4,PALN=30;
+function mixerPh(T){const t=fmod(T,MBT);return t<5?['เติมวัตถุดิบ',t/5]:t<15?['กำลังผสม',(t-5)/10]:['ปล่อยลงถังพัก',(t-15)/5]}
+const tBag=b=>b*BP+2;
+function bagPose(b,T,o){const t=T-tBag(b);if(t<0)return null;if(t<1.5)return o.set(FBX,1.2,0);const x=FBX+.3+(t-1.5)*1.0;if(x<13.6)return o.set(x,.95,0);const t2=t-1.5-(13.3-FBX)/1.0;
+ const n=fmod(b,PALN),cyc=Math.floor(b/PALN),lx=PLX+((n%5)%2-.5)*.95,lz=PLZ+(Math.floor((n%5)/2)-.5)*.56+(n%5===4?.56:0),ly=.3+Math.floor(n/5)*.29;
+ if(t2<2.2){const u=E(t2/2.2);return o.set(lerp(13.6,lx,u),lerp(.95,ly,u)+Math.sin(u*Math.PI)*1.2,lerp(0,lz,u))}const full=tBag(cyc*PALN+PALN-1)+1.5+(13.3-FBX)+2.2;if(T>full+3)return null;return o.set(lx,ly,lz)}
+function update(T){
+ // truck cycle 40s
+ {const t=fmod(T,40);let x=-60,tilt=0,ld=1;if(t<6)x=lerp(-52,-36,E(t/6));else if(t<16){x=-36;tilt=t<8?E((t-6)/2):t<14?1:1-E((t-14)/2);ld=t<9?1:t<13?1-(t-9)/4:0}else if(t<22){x=lerp(-36,-56,E((t-16)/6));ld=0}
+  truck.position.set(x+3.4,0,4);tbed.rotation.z=tilt*.7;tload.visible=ld>0;tload.scale.y=Math.max(.01,ld);if(t>8.5&&t<13)for(let j=0;j<24;j++){const f=fmod(T*2+j/24,1);P(-36.2+(hsh(j)-.5)*1.2,2-f*1.9,4+(hsh(j*3)-.5)*2,C_CORN,.8)}}
+ hRot.rotation.y=T*20;
+ const mp=mixerPh(T);const mt=fmod(T,MBT);rib.rotation.x=mt>=5&&mt<15?T*5:mt>=15?T*2:0;gate.position.x=MXX+(mt>=15?.6:0);
+ if(mt<5){BX.forEach((x,i)=>{if(Math.floor(mt*1.6)%4===i)for(let j=0;j<8;j++){const f=fmod(T*3+j/8,1);P(x,5.4-f*.5,-1.4+f*.8,BC[i],.8)}});for(let j=0;j<12;j++){const f=fmod(T*2+j/12,1);P(SCX+(hsh(j)-.5),3.6-f*.6,(hsh(j*3)-.5)*.6,C_MEAL,.8)}}
+ if(mt>=5&&mt<15)for(let j=0;j<30;j++){const a=T*5+j,x=MXX-1.8+hsh(j)*3.6;P(x,MXY+Math.cos(a)*.5,Math.sin(a)*.5,[C_MEAL,0xc8a060,0xa07a4a][j%3],.8)}
+ if(mt>=15)for(let j=0;j<14;j++){const f=fmod(T*2+j/14,1);P(MXX+(hsh(j)-.5)*.8,MXY-.9-f*1.2,(hsh(j*3)-.5)*.4,C_MASH,.8)}
+ for(let j=0;j<14;j++){const f=fmod(T*1.2+j/14,1);P(CDX-1.5+f*3,3.6+Math.sin(T*6+j)*.2,(hsh(j)-.5)*.5,C_MASH,.7);if(j<6)P(CDX+(hsh(j*7)-.5)*2,4.1+f*1.2,(hsh(j*9)-.5)*.6,0xffffff,1+f)}
+ die.rotation.y=T*3;prolls.forEach(r=>r.rotation.y=-T*6);
+ pel.begin();for(let j=0;j<40;j++){const f=fmod(T*1.4+j/40,1),a=hsh(j)*6.28;const r=.95+f*.5;pel.put(PMX+Math.cos(a)*r*.8,2.6+Math.sin(a)*r*.8-f*f*1.4,(hsh(j*3)-.5)*.4,0,0,a+Math.PI/2)}pel.end();
+ for(let j=0;j<20;j++){const f=fmod(T*.4+j/20,1);P(CLX+(hsh(j)-.5)*1.6,4-f*3.4,(hsh(j*3)-.5)*1.6,C_PEL,.7)}
+ scr.position.x=4.4+Math.sin(T*30)*.03;for(let j=0;j<12;j++){const f=fmod(T*.8+j/12,1);P(3.4+f*2,2.1,(hsh(j)-.5)*1.1,C_PEL,.7)}
+ for(let j=0;j<16;j++){const f=fmod(T*.9+j/16,1);P(6.4+(hsh(j)-.5)*.2,.5+f*7,.42,C_PEL,.7)}
+ const bt=fmod(T-2,BP);bagHold.scale.y=bt<1.5?.4+.6*(bt/1.5):1;bagHold.visible=bt<1.5;if(bt<1.4)for(let j=0;j<8;j++){const f=fmod(T*3+j/8,1);P(FBX,2-f*.6,0,C_PEL,.6)}
+ bags.begin();const b1=Math.floor((T-2)/BP);for(let b=b1-PALN-4;b<=b1;b++){if(T-tBag(b)<1.5)continue;const p=bagPose(b,T,ov);if(p)bags.put(ov.x,ov.y,ov.z)}bags.end();
+ const bc=Math.floor((T-2-1.5-(13.3-FBX))/BP);const tt=T-tBag(bc)-1.5-(13.3-FBX);let W;if(tt>=0&&tt<2.2){bagPose(bc,T,ov);W=ov.clone().setY(ov.y+.14+TIP)}else W=V(14.6,2.4,1.2);solveIK(RB,W);
+ st.mp=mp;
+}
+/* follow */
+const FS=[[0,[[-36,2.4,4],[-36,.3,4],[-33.6,.6,4],[-33.6,12.6,4],[-31,12.2,1.6],[-30,9,1.6]],10],[0,[[-30,9,1.6],[-30,1.2,1.6]],6],[1,[[-30,.7,1.6],[-26,.7,1.6],[-24,2.6,0],[HMX,1.4,0],[HMX+1,.4,0],[-20.6,.4,0],[-20.6,8,0],[-19.5,8.6,-1.4],[-19.5,6.5,-1.4]],10],[2,[[-19.5,6.5,-1.4],[-19.5,5.4,-1.4],[SCX,4.4,0],[SCX,3.4,0]],5]];
+const SEGT=[];{let t=0;for(const s of FS){SEGT.push({stage:s[0],pl:PL(s[1]),t0:t,dur:s[2]});t+=s[2]}}const TPRE=SEGT.reduce((a,s)=>a+s.dur,0);
+const FS2=[[4,[[MXX,MXY-.9,0],[MXX,.8,0],[-8.4,.6,0],[-8.4,4.4,0],[-7.8,4.4,0],[CDX-1.5,3.7,0],[CDX+1.5,3.7,0],[PMX-.4,3.6,0],[PMX,3.2,0]],9],[5,[[PMX,3.2,0],[PMX+.8,2.6,0],[PMX+.6,1.8,.6],[CLX-1,3.8,.6],[CLX,3.4,0],[CLX,.6,0]],10],[6,[[CLX+1,.5,0],[3.2,2.3,0],[5.6,2.2,0],[6.4,.5,.42],[6.4,7.4,.42],[8.5,7.4,0],[8.5,4.4,0],[FBX,2.2,0]],12]];
+const SEGT2=[];{let t=0;for(const s of FS2){SEGT2.push({stage:s[0],pl:PL(s[1]),t0:t,dur:s[2]});t+=s[2]}}const TPOST=SEGT2.reduce((a,s)=>a+s.dur,0);
+const ST=[['รถ + บ่อรับ + ไซโล','#e8b020'],['บดค้อน','#2a6fb0'],['ชั่งตามสูตร','#b8bec4'],['ผสมแบตช์','#8a9aa8'],['ปรับสภาพไอน้ำ','#d8dde2'],['อัดเม็ด + ทำเย็น','#3a8a4a'],['ร่อน + ถังสินค้า','#8a6a3a'],['บรรจุกระสอบ + พาเลท','#f0ece0']];
+const STW=[2,1.5,1,2,1,1.5,1.5,1.5];
+const HS=['รถเทข้าวโพดลงบ่อรับ กระพ้อยกขึ้นเก็บในไซโล','ค้อนเหล็กหมุนเร็วตีเมล็ดผ่านตะแกรงเป็นผงหยาบ','ถังวัตถุดิบหลายชนิดปล่อยลงถังชั่งทีละตัวตามสูตร','ใบริบบิ้นกวนวัตถุดิบ วิตามิน และแร่ธาตุให้เข้ากันทั่วทั้งแบตช์','ฉีดไอน้ำร้อนให้ผงนุ่มและเหนียว แป้งสุกบางส่วน ช่วยยึดเม็ด','ลูกกลิ้งกดผงผ่านรูของแหวนแม่พิมพ์ที่หมุน ได้เม็ดยาวแล้วตัด ลมเย็นทำให้เม็ดแข็ง','ตะแกรงสั่นร่อนฝุ่นและเม็ดแตกกลับไปอัดใหม่ เม็ดดีขึ้นไปเก็บในถังสินค้า','ชั่งลงกระสอบ เย็บปากถุง หุ่นยนต์เรียงลงพาเลท'];
+const STLAB={0:[0,1,2],1:[3],2:[4],3:[5],4:[6],5:[7,8],6:[9,10],7:[11,12]};
+function followStart(T){const t0=Math.ceil(T/40)*40+9;return {t0}}
+function followStep(T,f){const t=T-f.t0;if(t<0){f.pos=V(-36,3.4,4);f.stage=0;f.prog=0;return}
+ if(t<TPRE){let g=SEGT[0];for(const x of SEGT)if(t>=x.t0)g=x;g.pl.at((t-g.t0)/g.dur,ov);f.pos=ov.clone().setY(ov.y+.5);f.stage=g.stage;f.prog=(t-g.t0)/g.dur;return}
+ if(f.mb===undefined){f.mb=Math.ceil((f.t0+TPRE)/MBT)*MBT}
+ if(T<f.mb+15){if(T<f.mb){f.pos=V(SCX,4.9,0);f.stage=2;f.prog=1;return}const mt=T-f.mb;if(mt<5){f.pos=V(SCX,lerp(3.4,MXY+.4,mt/5),0);f.stage=2;f.prog=1}else{const a=T*5;f.pos=V(MXX+Math.sin(T)*1.2,MXY+.9+Math.cos(a)*.1,0);f.stage=3;f.prog=(mt-5)/10}return}
+ const t2=T-f.mb-15;if(t2<TPOST){let g=SEGT2[0];for(const x of SEGT2)if(t2>=x.t0)g=x;g.pl.at((t2-g.t0)/g.dur,ov);f.pos=ov.clone().setY(ov.y+.5);f.stage=g.stage;f.prog=(t2-g.t0)/g.dur;return}
+ if(f.b===undefined)f.b=Math.ceil((T-2)/BP);const p=bagPose(f.b,T,ov);f.stage=7;if(!p){if(T<tBag(f.b)){f.pos=V(FBX,2,0);return}f.done=true;return}f.pos=ov.clone().setY(ov.y+.6);f.prog=clamp((T-tBag(f.b))/9,0,1);if(T-tBag(f.b)>10)f.done=true}
+const LB=[['บ่อรับ + รถข้าวโพด',[PITX,3.6,4]],['ไซโลวัตถุดิบ',[-30,11,1.6]],['กระพ้อ',[-33.6,13.4,4]],['เครื่องบดค้อน',[HMX,4,0]],['ถังวัตถุดิบตามสูตร',[-17.2,9,-1.4]],['ถังชั่ง',[SCX,5.4,.8]],['เครื่องผสมริบบิ้น',[MXX,3.6,0]],['ปรับสภาพไอน้ำ',[CDX,4.6,0]],['เครื่องอัดเม็ด',[PMX,4,0]],['เครื่องทำเย็น',[CLX,5,0]],['ตะแกรงร่อน',[4.4,2.8,0]],['บรรจุกระสอบ',[FBX,7,0]],['หุ่นยนต์เรียงพาเลท',[15.6,4.2,2]]];
+const LBPHONE=[1,3,6,8,11];
+const CAMS=[['ภาพรวมโรงงาน',[-14,24,28],[-8,3,0]],['รับข้าวโพด + ไซโล',[-40,9,16],[-32,4,2]],['ชั่ง + ผสม',[-12,8,10],[-14,3.6,-.5]],['อัดเม็ด + ทำเย็น',[-2,5,8],[-1,2.4,0]],['บรรจุ + พาเลท',[10,5,9],[13,1.2,1.5]]];
+const PHONE0=[[-12,40,34],[-8,3,0]];
+const FIGS=[['bs','ขนาดแบตช์','ตัน'],['mt','เวลาผสม (ของจริง)','นาที'],['ct','อุณหภูมิหลังปรับสภาพ','°C'],['pd','เส้นผ่านศูนย์กลางเม็ด','มม.'],['pdi','ความคงทนเม็ด (PDI)','%'],['out','กำลังผลิต','ตัน/ชม.']];
+function readouts(T){$('cBt').textContent=Math.floor(T/MBT)+1;$('cBg').textContent=Math.max(0,Math.floor((T-2)/BP));const mp=st.mp||['–',0];$('cMx').textContent=mp[0];
+ const f={bs:'2',mt:'4',ct:Math.round(82+Math.sin(T*.3)*2),pd:'3.5',pdi:(96+Math.sin(T*.2)*.5).toFixed(1),out:'20'};for(const x in f)$('f_'+x).textContent=f[x]}
+const SPEC=[['รับและเก็บวัตถุดิบ','#e8b020','ข้าวโพด ปลายข้าว กากถั่วเหลือง ปลาป่น เก็บแยกไซโล ตรวจความชื้นและสารพิษจากเชื้อราก่อนรับ'],['บดค้อน','#2a6fb0','ค้อนเหล็กหมุนหลายพันรอบต่อนาทีตีเมล็ดผ่านตะแกรง ขนาดตะแกรงกำหนดความละเอียดตามชนิดสัตว์'],['ชั่งผสมตามสูตร','#b8bec4','คอมพิวเตอร์คำนวณสูตรต้นทุนต่ำที่ได้โภชนาการครบ ปล่อยวัตถุดิบลงถังชั่งทีละชนิดจนครบน้ำหนัก'],['เครื่องผสมริบบิ้น','#8a9aa8','ใบเกลียวคู่หมุนดันวัตถุดิบไปกลับ ผสมทั่วใน 3–5 นาที วิตามินปริมาณน้อยต้องกระจายทุกเม็ด'],['เครื่องอัดเม็ด','#3a8a4a','ลูกกลิ้งภายในกดผงที่ผ่านไอน้ำแล้วทะลุรูของแหวนแม่พิมพ์ที่หมุน มีดด้านนอกตัดเม็ดตามความยาว'],['ทำเย็นและบรรจุ','#f0ece0','ลมเย็นไหลสวนทางเม็ดร้อนในเครื่องทำเย็น ลดความชื้นและให้เม็ดแข็ง แล้วร่อน ชั่ง และบรรจุกระสอบ']];
+/* ================= /MODEL ================= */
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+const STWs=typeof STW!=='undefined'?STW:ST.map(()=>1);
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${STWs[i]};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+if(typeof CUTOK==='undefined'||!CUTOK)$('cut').remove();
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?(typeof STLAB!=='undefined'?STLAB[follow.stage]||[]:[]):[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&!LBPHONE.includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+let st={T:DEF_T,speed:1,paused:false,lab:true,cut:true};
+function step(T){MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});_n=0;for(const f of FLOWS){if(f.off)continue;const sp=f.sp/f.pl.L;for(let j=0;j<f.n;j++){f.pl.at((T*sp+j/f.n)%1,tv);P(tv.x,tv.y,tv.z,f.col,f.s)}}
+ update(T);for(let i=_n;i<NP;i++)PART.setMatrixAt(i,Z0);PART.instanceMatrix.needsUpdate=true;PART.instanceColor.needsUpdate=true;
+ if(follow){follow.pos=null;followStep(T,follow);if(follow.pos&&!follow.done){fMark.visible=true;fMark.position.copy(follow.pos);fRing.rotation.z=T*2}else fMark.visible=false}}
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8&&typeof PHONE0!=='undefined'){p=PHONE0[0];t=PHONE0[1];f=1.4}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;if($('cut'))$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+if($('cut'))$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});if(typeof onFollowStop==='function')onFollowStop()}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}follow=followStart(st.T);follow.stage=0;follow.prog=0;tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ step(st.T);const a=camera.aspect<.8?1.5:1;controls.target.copy(follow.pos||V(...CAMS[0][2]));fOff.set(FOFF[0]*a,FOFF[1]*a,FOFF[2]*a);camera.position.copy(controls.target).add(fOff)});
+function hud(){const T=st.T;readouts(T);
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const w=follow.done||i<s?100:i===s?clamp(follow.prog??.5,0,1)*100:0;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  $('hTitle').textContent=follow.done?DONE_T:(follow.title||ST[s][0]);$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS[s]}
+ else{$('hTitle').textContent=HUD_T;$('hSub').textContent=HUD_S}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;step(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){hud();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:DEF_T;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

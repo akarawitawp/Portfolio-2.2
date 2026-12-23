@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงบำบัดน้ำเสีย 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงบำบัดน้ำเสียชุมชนแบบตะกอนเร่ง ตั้งแต่ตะแกรงดักขยะ บ่อดักกรวดทราย ถังตกตะกอนขั้นต้น บ่อเติมอากาศที่มีฟองอากาศ ถังตกตะกอนขั้นที่สอง ฆ่าเชื้อด้วยแสง UV จนปล่อยลงแม่น้ำ พร้อมสายตะกอน ถังทำข้น ถังหมักไร้อากาศ หอเผาก๊าซชีวภาพ และเครื่องรีดน้ำตะกอน น้ำเปลี่ยนจากสีน้ำตาลเป็นใสตามขั้นตอน ปริมาณน้ำเข้าเปลี่ยนตามเวลาในวัน ติดตามหยดน้ำได้ (wastewater treatment plant, activated sludge simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1213;--pan:#161e20;--ln:#27333a;--ink:#e8f0f0;--mu:#97a8ab;--acc:#3fc1d9;--mud:#8a6d3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:72ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>โรงบำบัดน้ำเสีย</h1>
+  <p>ตะแกรงดักขยะ <i>→</i> ดักกรวดทราย <i>→</i> ตกตะกอนขั้นต้น <i>→</i> เติมอากาศ <i>→</i> ตกตะกอนขั้นที่สอง <i>→</i> ฆ่าเชื้อ UV <i>→</i> แม่น้ำ ส่วนตะกอนไปทำข้น หมักเป็นก๊าซชีวภาพ แล้วรีดน้ำออก</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#16201f;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(11,16,17,.82);border:1px solid #3a4a4e;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#8a9da1}
+.lab.on{background:var(--acc);color:#04161a;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(11,16,17,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(11,16,17,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">08:00 · น้ำเข้า 0 ม³/ชม.</b><span id="hSub">กด "ติดตามน้ำ 1 หยด" เพื่อดูน้ำเสียกลายเป็นน้ำใส</span></div>
+    <div class="cnt">บำบัดวันนี้ <b id="cVol">0</b> ม³<br>ก๊าซชีวภาพ <b id="cGas">0</b> ม³ · กากตะกอน <b id="cCake">0</b> ตัน</div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#04161a;border-color:var(--acc);font-weight:600}
+.btn.alt{border-color:#d9a85a;color:#ecc27e}
+.btn.alt[aria-pressed=true]{background:#d9a85a;color:#1a1000}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><button class="btn alt" id="follow" aria-pressed="false">ติดตามน้ำ 1 หยด</button><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:75ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#22302f;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid #d9a85a}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ecc27e;font-weight:600}
+@media(max-width:600px){.sg .n{writing-mode:vertical-rl;height:7.5em}}
+.q{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px 10px;align-items:center;font-size:14px}
+.q .t{height:14px;background:#22302f;border-radius:3px;overflow:hidden}
+.q .f{height:100%;background:var(--c)}
+.q .v{text-align:right;font-variant-numeric:tabular-nums}
+.q .hd{font-size:13px;color:var(--mu)}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+#dayc{width:100%;height:150px;display:block;margin-top:18px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของน้ำหนึ่งหยด</h2>
+  <p class="sub">น้ำใช้เวลาในโรงบำบัดจริงราว 12–24 ชั่วโมง ส่วนใหญ่อยู่ในบ่อเติมอากาศ ในโมเดลย่อเหลือราว 1 นาที</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>คุณภาพน้ำแต่ละขั้น</h2>
+  <p class="sub">BOD คือปริมาณออกซิเจนที่จุลินทรีย์ใช้ย่อยสารอินทรีย์ในน้ำ ยิ่งต่ำยิ่งสะอาด ค่ามาตรฐานน้ำทิ้งทั่วไปไม่เกิน 20 มก./ลิตร</p>
+  <div class="q" id="qual"></div>
+  <canvas id="dayc" aria-label="กราฟปริมาณน้ำเข้าตลอดวัน"></canvas>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง โรงบำบัดชุมชนขนาด 20,000 ม³/วัน หนึ่งวันในโมเดลยาว 4 นาทีที่ความเร็ว 1×</p>
+</section>
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">ระบบตะกอนเร่ง (activated sludge) ใช้จุลินทรีย์กินสารอินทรีย์ในน้ำ แล้วแยกจุลินทรีย์ออกด้วยการตกตะกอน</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['ตะแกรงและบ่อดักกรวดทราย','#7a5c3a','ตะแกรงคราดขยะชิ้นใหญ่ขึ้นสายพานลงถังขยะ จากนั้นเป่าอากาศให้กรวดทรายจมลงก้นบ่อ แล้วเกลียวลำเลียงตักออก',['ระยะห่างซี่ตะแกรง 6–25 มม.','ป้องกันปั๊มและท่อสึก อุดตัน']],
+ ['ถังตกตะกอนขั้นต้น','#8a7550','น้ำไหลช้าลง ตะกอนหนักจมลงก้นถัง สะพานกวาดหมุนรอบดันตะกอนเข้ากลางถัง',['ลด TSS ราว 50–60% และ BOD ราว 30%','น้ำล้นออกทางรางรอบขอบถัง']],
+ ['บ่อเติมอากาศ','#c49a52','เป่าอากาศจากหัวกระจายที่ก้นบ่อ ให้จุลินทรีย์มีออกซิเจนพอจะกินสารอินทรีย์ที่ละลายอยู่ในน้ำ',['ควบคุม DO ~2 มก./ลิตร','เครื่องเป่าลมเร่งตามน้ำเข้า','ตะกอนจุลินทรีย์ส่วนหนึ่งสูบวนกลับ (RAS)']],
+ ['ถังตกตะกอนขั้นที่สอง','#6fa3b8','ตะกอนจุลินทรีย์จมลง น้ำใสล้นออกด้านบน',['ตะกอนส่วนเกิน (WAS) ส่งไปถังทำข้น','BOD เหลือ ~15 มก./ลิตร']],
+ ['ฆ่าเชื้อและปล่อยทิ้ง','#3fc1d9','หลอด UV ทำลายเชื้อโรคในน้ำโดยไม่ต้องเติมสารเคมี แล้วปล่อยลงแม่น้ำ',['ลดแบคทีเรียโคลิฟอร์มได้มากกว่า 99.9%','ตรวจคุณภาพน้ำต่อเนื่องก่อนปล่อย']],
+ ['สายตะกอนและก๊าซชีวภาพ','#5a4630','ตะกอนจากถังตกตะกอนถูกทำข้น หมักแบบไร้อากาศในถังทรงสูงราว 20 วัน ได้ก๊าซมีเทน แล้วรีดน้ำออกเป็นกากแห้ง',['ก๊าซใช้ปั่นไฟหรือเผาที่หอเผา','กากตะกอนใช้ทำปุ๋ยหรือฝังกลบ']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const QUAL=[['น้ำเสียเข้า',220,250,'#5a4630'],['หลังดักกรวด',210,230,'#6b5638'],['หลังตกตะกอนขั้นต้น',150,110,'#7a6a48'],['หลังตกตะกอนขั้นที่สอง',15,15,'#6fa3b8'],['น้ำทิ้งหลัง UV',10,8,'#3fc1d9']];
+$('qual').innerHTML='<span class="hd">จุดเก็บตัวอย่าง</span><span class="hd">BOD (มก./ลิตร)</span><span class="hd" style="text-align:right">BOD / TSS</span>'+QUAL.map(q=>`<span>${q[0]}</span><div class="t"><div class="f" style="width:${q[1]/220*100}%;--c:${q[3]}"></div></div><span class="v">${q[1]} / ${q[2]}</span>`).join('');
+const FIGS=[['q','น้ำเข้าตอนนี้','ม³/ชม.'],['do','DO บ่อเติมอากาศ','มก./ลิตร'],['air','เครื่องเป่าลม','%'],['rem','กำจัด BOD','%'],['dig','ถังหมัก','°C'],['kwh','ไฟจากก๊าซชีวภาพ','kW']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+/* ---------- day model ---------- */
+const DAYS=240;// sec per day at 1x
+const Qf=h=>.5+.32*Math.exp(-(((h-8.5)/2)**2))+.38*Math.exp(-(((h-20)/2.6)**2))-.18*Math.exp(-(((h-3.5)/2.5)**2));
+const QMAX=1.0;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const dc=$('dayc'),dx=dc.getContext('2d');
+function drawDay(h){const dpr=Math.min(devicePixelRatio,2),w=dc.clientWidth,H=dc.clientHeight;if(!w)return;if(dc.width!==Math.round(w*dpr)){dc.width=Math.round(w*dpr);dc.height=Math.round(H*dpr)}
+ dx.setTransform(dpr,0,0,dpr,0,0);dx.clearRect(0,0,w,H);const L=8,T=18,B=22,pw=w-2*L,ph=H-T-B,X=x=>L+x/24*pw,Y=q=>T+(1-q/1.05)*ph;
+ dx.font='12px "IBM Plex Sans Thai",sans-serif';dx.fillStyle='#97a8ab';dx.fillText('ปริมาณน้ำเข้าตลอดวัน (สูงช่วงเช้าและหัวค่ำ)',L,12);
+ for(let x=0;x<=24;x+=6)dx.fillText(String(x).padStart(2,'0')+':00',Math.min(X(x),w-38),H-6);
+ dx.beginPath();dx.moveTo(X(0),Y(0));for(let x=0;x<=24;x+=.1)dx.lineTo(X(x),Y(Qf(x)));dx.lineTo(X(24),Y(0));dx.closePath();dx.fillStyle='rgba(63,193,217,.22)';dx.fill();
+ dx.beginPath();for(let x=0;x<=24;x+=.1){const p=[X(x),Y(Qf(x))];x?dx.lineTo(...p):dx.moveTo(...p)}dx.strokeStyle='#3fc1d9';dx.lineWidth=2;dx.stroke();
+ dx.strokeStyle='#d9a85a';dx.lineWidth=1.5;dx.beginPath();dx.moveTo(X(h),T);dx.lineTo(X(h),T+ph);dx.stroke();dx.beginPath();dx.arc(X(h),Y(Qf(h)),5,0,7);dx.fillStyle='#d9a85a';dx.fill();}
+
+/* ---------- water journey ---------- */
+const STG=[
+ {n:'คลองน้ำเข้า',d:5,c:0x5a4630,s:0},{n:'ตะแกรงดักขยะ',d:2,c:0x5a4630,s:0},{n:'ดักกรวดทราย',d:6,c:0x6b5638,s:1},{n:'ไหลเข้าถัง',d:2,c:0x6b5638,s:1},
+ {n:'ตกตะกอนขั้นต้น',d:7,c:0x7a6a48,s:2},{n:'รางน้ำล้น',d:3,c:0x8a7a58,s:2},{n:'ไหลเข้าบ่อ',d:1.5,c:0x8a7a58,s:3},{n:'เติมอากาศ',d:14,c:0xa88752,s:3},
+ {n:'ไหลเข้าถัง',d:3,c:0x9a8a6a,s:4},{n:'ตกตะกอนขั้นที่สอง',d:7,c:0x7fb0c0,s:4},{n:'รางน้ำล้น',d:3,c:0x6fb6cc,s:4},{n:'ฆ่าเชื้อ UV',d:4,c:0x4fc6e0,s:5},{n:'ปล่อยลงแม่น้ำ',d:1.5,c:0x4fc6e0,s:6},{n:'แม่น้ำ',d:6,c:0x6fd6ee,s:6}];
+let acc=0;STG.forEach(s=>{s.t0=acc;acc+=s.d});const LIFE=acc;
+const C1=[-10,0],C2=[20,0],R=4.55,WY=.95,CHY=.85;
+function waterAt(a,seed,out){const r1=hsh(seed*3+1),r2=hsh(seed*7+2),r3=hsh(seed*11+3);let i=0;while(i<STG.length-1&&a>=STG[i].t0+STG[i].d)i++;const u=clamp((a-STG[i].t0)/STG[i].d,0,1);
+ const zj=(r1-.5)*.9;let x,y=CHY,z;
+ switch(i){
+ case 0:x=-34+7*u;z=zj*.8;break;
+ case 1:x=-27+2*u;z=zj*.8;break;
+ case 2:x=-25+8*u;z=zj*1.8+Math.sin(u*9+seed)*.25;break;
+ case 3:x=-17+(-10-R-.2+17)*u;z=zj*(1-u)*1.8;y=CHY+(WY-CHY)*u;if(u>.9){}break;
+ case 4:{const th=r2*Math.PI*2,rr=.8+(R-.8)*u;x=C1[0]+Math.cos(th)*rr;z=C1[1]+Math.sin(th)*rr;y=WY;if(u<.15){const w=u/.15;x=(-10-R-.2)+(C1[0]-(-10-R-.2))*w+Math.cos(th)*.8*w;z=Math.sin(th)*.8*w}break}
+ case 5:{let th=r2*Math.PI*2;th=Math.atan2(Math.sin(th),Math.cos(th));const a2=th*(1-u);x=C1[0]+Math.cos(a2)*(R+.12);z=C1[1]+Math.sin(a2)*(R+.12);y=WY-.05;break}
+ case 6:{const lz=r3<.5?-2:2;x=-5.3+3.3*u;z=lz*u+zj*.3;y=CHY+.05;break}
+ case 7:{const lz=r3<.5?-2:2;x=-2+14*u;z=lz+zj*1.4+Math.sin(u*14+seed)*.35;y=WY;break}
+ case 8:{const lz=r3<.5?-2:2;if(u<.5){x=12+2.6*u*2;z=lz*(1-u*2);y=CHY}else{const w=(u-.5)*2;x=14.6+(C2[0]-14.6)*w;z=0;y=CHY+(WY-CHY)*w}break}
+ case 9:{const th=r2*Math.PI*2+1.3,rr=.8+(R-.8)*u;x=C2[0]+Math.cos(th)*rr;z=C2[1]+Math.sin(th)*rr;y=WY;break}
+ case 10:{let th=r2*Math.PI*2+1.3;th=Math.atan2(Math.sin(th),Math.cos(th));const a2=th*(1-u);x=C2[0]+Math.cos(a2)*(R+.12);z=Math.sin(a2)*(R+.12);y=WY-.05;break}
+ case 11:x=24.7+8.3*u;z=zj*.8;y=CHY;break;
+ case 12:x=33+2.2*u;z=zj*.6;y=CHY-(CHY-.25)*u*u;break;
+ default:x=35.2+u*2+r1*4;z=zj*.8+u*(10+r2*6);y=.25;}
+ out.set(x,y,z);return i}
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const _cpg=THREE.CurvePath.prototype.getPoint;THREE.CurvePath.prototype.getPoint=function(t,o){const r=_cpg.call(this,t);return o&&r?o.copy(r):r};
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4d8);scene.fog=new THREE.Fog(0x9cc4d8,80,180);
+const camera=new THREE.PerspectiveCamera(40,1,.05,400);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=2;controls.maxDistance=120;
+const hemi=new THREE.HemisphereLight(0xeaf4fa,0x3a4a2a,.7);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6e8,.95);sun.position.set(-20,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:28,bottom:-28,near:1,far:120});sun.target.position.set(2,0,4);scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:.05},o));
+const mat={grass:M(0x5d7a3e,{roughness:1}),conc:M(0xb9b7ae,{roughness:.9}),concD:M(0x8f8d86,{roughness:.9}),steel:M(0x9aa6ad,{metalness:.6,roughness:.4}),
+ rail:M(0xf2b600,{roughness:.6}),blue:M(0x2a6fa8,{roughness:.5}),white:M(0xe6eaec,{roughness:.6}),dark:M(0x2b3236,{roughness:.7}),
+ dig:M(0xd9d4c4,{roughness:.6}),brick:M(0xa45a3c,{roughness:.9}),pipe:new THREE.MeshStandardMaterial({color:0x9aa6ad,transparent:true,opacity:.35,roughness:.3,depthWrite:false}),
+ uv:M(0x1a0a2a,{emissive:0xa05cff,emissiveIntensity:1.8}),flame:new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.85}),cake:M(0x3d3020,{roughness:1}),
+ road:M(0x5a5d60,{roughness:.95})};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=32,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+/* water texture */
+const wc=document.createElement('canvas');wc.width=128;wc.height=128;{const g=wc.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,128,128);for(let i=0;i<220;i++){g.fillStyle=`rgba(255,255,255,${.25+Math.random()*.4})`;g.fillRect(Math.random()*128,Math.random()*128,6+Math.random()*12,1.5)}
+ g.globalAlpha=.12;for(let i=0;i<90;i++){g.fillStyle='#000';g.fillRect(Math.random()*128,Math.random()*128,10+Math.random()*16,1.2)}}
+const wTex=new THREE.CanvasTexture(wc);wTex.wrapS=wTex.wrapT=THREE.RepeatWrapping;
+const waterMats=[];function W(c,op=.9,rep=4){const t=wTex.clone();t.needsUpdate=true;t.repeat.set(rep,rep);const m=new THREE.MeshStandardMaterial({color:c,map:t,roughness:.15,metalness:.1,transparent:true,opacity:op});waterMats.push(m);return m}
+function wPlane(w,d,m,x,y,z){const o=add(new THREE.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;return o}
+function wDisc(r,m,x,y,z){const o=add(new THREE.CircleGeometry(r,48),m,x,y,z);o.rotation.x=-Math.PI/2;o.castShadow=false;return o}
+
+/* ground + river */
+const gr=add(new THREE.PlaneGeometry(240,240),mat.grass,10,0,0);gr.rotation.x=-Math.PI/2;gr.castShadow=false;
+{const pad=B(74,.04,34,mat.concD,-1,.02,4);pad.castShadow=false}
+const riverM=W(0x3f8fb0,.92,10);riverM.map.repeat.set(6,20);
+{const rb=B(26,.3,240,M(0x6b5a3e,{roughness:1}),48,-.1,0);rb.castShadow=false;const r=wPlane(24,240,riverM,48,.12,0);}
+B(74,.06,2,mat.road,-1,.03,-14);B(2,.06,30,mat.road,37,.03,3);
+/* inlet channel + screen + grit */
+function channel(x0,x1,w,z=0,h=1.1){const L=x1-x0,cx=(x0+x1)/2;B(L,h,.25,mat.conc,cx,h/2,z-w/2-.12);B(L,h,.25,mat.conc,cx,h/2,z+w/2+.12);B(L,.2,w,mat.concD,cx,.1,z)}
+channel(-35,-25.4,1.6);channel(-25.4,-17,3.0);channel(-17,-14.6,1.4);B(.25,1.1,1.85,mat.conc,-25.4,.55,-1.65+.15);B(.25,1.1,1.85,mat.conc,-25.4,.55,1.65-.15);
+const wIn=W(0x5a4630,.95,3);wPlane(9.6,1.6,wIn,-30.2,CHY,0);const wGrit=W(0x6b5638,.92,4);wPlane(8.4,3.0,wGrit,-21.2,CHY,0);wPlane(2.4,1.4,wGrit,-15.8,CHY,0);
+Cy(.5,.5,2.5,mat.concD,'x',-36,.5,0,scene,20);
+// bar screen
+{const g=new THREE.Group();g.position.set(-26.2,0,0);scene.add(g);g.rotation.z=-.5;for(let i=0;i<14;i++)B(.04,2.6,.04,mat.steel,0,1.2,-.7+i*.108,g);B(.2,2.8,.2,mat.blue,0,1.3,-.95,g);B(.2,2.8,.2,mat.blue,0,1.3,.95,g);}
+const rake=B(.15,.1,1.9,mat.dark,0,0,0);
+B(.7,.3,2.6,mat.dark,-25.3,2.4,1.9).rotation.x=0;const dump=B(1.8,1.1,1.4,M(0x2f6b3a,{roughness:.6}),-25.3,.55,3.6);
+const debris=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.05,.08),M(0x3a3226),24);debris.frustumCulled=false;scene.add(debris);
+for(let i=0;i<10;i++){const d=new THREE.Object3D();d.position.set(-25.6+Math.random()*.9,1.12,3.2+Math.random()*.8);d.rotation.y=Math.random()*3;d.updateMatrix();debris.setMatrixAt(14+i,d.matrix)}
+// grit air header + classifier
+B(8.4,.1,.1,mat.steel,-21.2,1.15,-1.25);for(let x=-24.6;x<-17.6;x+=1)Cy(.04,.04,1,mat.steel,'y',x,.65,-1.25,scene,8);
+{const c=Cy(.3,.3,3.2,mat.steel,'x',-17.2,1.4,-2.8,scene,16);c.rotation.set(0,0,Math.PI/2-.45)}B(1.2,.8,1,M(0x2f6b3a),-15.6,.4,-3.4);
+/* clarifiers */
+function clarifier(cx,cz,wcol,name){const g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);
+ Cy(5,5,1.3,mat.conc,'y',0,.65,0,g,64,true).material=mat.conc;const ring=g.children[0];ring.material=new THREE.MeshStandardMaterial({color:0xb9b7ae,roughness:.9,side:THREE.DoubleSide});
+ add(new THREE.CircleGeometry(5,48),mat.concD,0,.15,0,g).rotation.x=-Math.PI/2;
+ const wm=W(wcol,.9,6);const wd=add(new THREE.RingGeometry(.9,4.95,64),wm,0,WY,0,g);wd.rotation.x=-Math.PI/2;wd.castShadow=false;
+ const tr=add(new THREE.TorusGeometry(R+.12,.13,8,64),mat.conc,0,WY+.05,0,g);tr.rotation.x=Math.PI/2;
+ Cy(.9,.9,.6,mat.steel,'y',0,1.0,0,g,24,true).material=new THREE.MeshStandardMaterial({color:0x9aa6ad,side:THREE.DoubleSide,metalness:.5,roughness:.4});
+ Cy(.4,.4,1.6,mat.conc,'y',0,.8,0,g,16);
+ const br=new THREE.Group();br.position.y=1.65;g.add(br);B(5.0,.12,.7,mat.steel,2.5,0,0,br);B(5.0,.5,.04,mat.rail,2.5,.3,.35,br);B(5.0,.5,.04,mat.rail,2.5,.3,-.35,br);
+ B(.5,.4,.8,mat.blue,4.95,-.35,0,br);for(let x=.8;x<4.9;x+=.9)B(.05,1.0,.05,mat.steel,x,-.6,0,br);B(4.2,.08,.05,mat.dark,2.8,-1.15,0,br);
+ B(.7,.5,.7,mat.blue,0,1.85,0,g);
+ return {g,br,wm}}
+const CL1=clarifier(...C1,0x7a6a48),CL2=clarifier(...C2,0x7fb0c0);
+channel(-5.3,-2.2,1.4);wPlane(3.1,1.4,W(0x8a7a58,.92,2),-3.75,CHY,0);
+channel(12.2,14.6,1.4);wPlane(2.4,1.4,W(0x9a8a6a,.92,2),13.4,CHY,0);
+/* aeration basin */
+B(14.4,1.3,.3,mat.conc,5,.65,-4.15);B(14.4,1.3,.3,mat.conc,5,.65,4.15);B(.3,1.3,8.6,mat.conc,-2.15,.65,0);B(.3,1.3,8.6,mat.conc,12.15,.65,0);B(14,1.3,.3,mat.conc,5,.65,0);
+B(14,.15,8,mat.concD,5,.08,0);const aerW=W(0xa88752,.62,5);wPlane(14,3.85,aerW,5,WY,-2.08);wPlane(14,3.85,aerW,5,WY,2.08);
+for(const z of [-4.4,4.4]){B(14.4,.06,.9,mat.steel,5,1.32,z);B(14.4,.5,.04,mat.rail,5,1.6,z+(z<0?-.42:.42))}
+for(let x=-1.4;x<12;x+=1.4)for(const z of [-3,-1,1,3])B(.9,.04,.12,mat.dark,x,.2,z);
+const NBUB=720,bubbles=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,6,4),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.75,roughness:.2}),NBUB);bubbles.frustumCulled=false;scene.add(bubbles);
+const foam=new THREE.InstancedMesh(new THREE.CircleGeometry(.22,10),new THREE.MeshBasicMaterial({color:0xf3ecd8,transparent:true,opacity:.5,depthWrite:false}),160);foam.frustumCulled=false;scene.add(foam);
+// blower building + header pipe
+B(6,3,4,mat.white,5,1.5,-9.5);B(6.2,.3,4.2,mat.blue,5,3.1,-9.5);for(let i=0;i<4;i++)B(.8,1.4,.05,mat.dark,3+i*1.3,1.3,-7.48);
+const fan=[];for(let i=0;i<3;i++){const f=Cy(.35,.35,.1,mat.dark,'y',3.4+i*1.6,3.3,-9.5,scene,16);fan.push(f)}
+{const p=new THREE.CatmullRomCurve3([V(5,1.6,-7.5),V(5,1.6,-5.4),V(5,1.6,-4.6)]);add(new THREE.TubeGeometry(p,12,.22,10),mat.steel,0,0,0);B(14,.25,.25,mat.steel,5,1.5,-4.6)}
+/* UV channel + outfall */
+channel(24.7,33,1.6);const uvW=W(0x4fc6e0,.85,3);wPlane(8.3,1.6,uvW,28.85,CHY,0);
+for(const x of [27,29,31]){B(.6,.15,1.9,mat.white,x,1.55,0);for(let k=0;k<6;k++)Cy(.035,.035,.95,mat.uv,'y',x+(k%2?.15:-.15),.95,-.6+k*.24,scene,8);}
+B(2.2,.15,1.6,mat.conc,34.1,.45,0).rotation.z=-.25;wPlane(2.2,1.4,W(0x6fd6ee,.8,2),34.1,.55,0).rotation.set(-Math.PI/2,-.25,0);
+const uvLight=new THREE.PointLight(0xa05cff,1.2,6);uvLight.position.set(29,1.3,0);scene.add(uvLight);
+B(1.4,1.2,1.2,mat.white,30,.6,-2.6);B(.9,.5,.04,M(0x081a20,{emissive:0x3fc1d9,emissiveIntensity:.7}),30,.9,-1.98);
+/* sludge line */
+const thk=new THREE.Group();thk.position.set(-10,0,11);scene.add(thk);Cy(2.5,2.5,1.5,new THREE.MeshStandardMaterial({color:0xb9b7ae,roughness:.9,side:THREE.DoubleSide}),'y',0,.75,0,thk,40,true);
+wDisc(2.45,W(0x4a3a24,.96,3),-10,1.25,11);const thkBr=new THREE.Group();thkBr.position.set(-10,1.6,11);scene.add(thkBr);B(2.5,.1,.5,mat.steel,1.25,0,0,thkBr);B(.5,.5,.5,mat.blue,0,.3,0,thkBr);
+for(const x of [0,7]){Cy(2.8,2.8,6,mat.dig,'y',x,3,12,scene,40);const d=add(new THREE.SphereGeometry(2.8,32,12,0,Math.PI*2,0,Math.PI/2),mat.dig,x,6,12);d.scale.y=.45;
+ Cy(.15,.15,.8,mat.steel,'y',x,7.5,12,scene,10);for(let k=0;k<6;k++)B(.6,.08,.9,mat.steel,x-2.95,.5+k*1,12-1.2+k*.45)}
+{const gp=new THREE.CatmullRomCurve3([V(0,7.9,12),V(3.5,8.3,12),V(7,7.9,12),V(10,7.5,13.5),V(13,6,16),V(13.5,5.2,16)]);add(new THREE.TubeGeometry(gp,40,.12,8),mat.steel,0,0,0)}
+Cy(.25,.3,7,mat.steel,'y',13.5,3.5,16,scene,12);const flame=add(new THREE.ConeGeometry(.35,1.3,12),mat.flame,13.5,7.6,16);flame.castShadow=false;
+const holder=add(new THREE.SphereGeometry(1.8,24,16),M(0xe8e0c8,{roughness:.5}),17,2.3,17.5);Cy(.15,.15,1,mat.steel,'y',17,.5,17.5,scene,8);
+B(6,3.2,4,mat.white,18,1.6,12);B(6.2,.3,4.2,mat.blue,18,3.25,12);B(4,1.6,.05,M(0x223038,{roughness:.2}),18,1.7,14.02);
+const belt=B(3.6,.1,1.2,mat.dark,18,1.1,13.3);
+{const cv=B(4.6,.1,.7,mat.dark,22.6,1.6,12);cv.rotation.z=.28;}
+const truck=new THREE.Group();truck.position.set(26.4,0,12);scene.add(truck);B(3.2,.3,2.2,mat.dark,0,.6,0,truck);B(3.2,1.0,.1,M(0x2f6b3a),0,1.25,1.05,truck);B(3.2,1.0,.1,M(0x2f6b3a),0,1.25,-1.05,truck);B(.1,1.0,2.2,M(0x2f6b3a),-1.55,1.25,0,truck);B(.1,1.0,2.2,M(0x2f6b3a),1.55,1.25,0,truck);
+B(1.6,1.8,2.2,M(0xe6e6e6),2.5,1.2,0,truck);for(const x of [-1,1,2.6])for(const z of [-1.1,1.1])Cy(.4,.4,.3,mat.dark,'z',x,.4,z,truck,16);
+const pile=add(new THREE.ConeGeometry(1.2,.9,16),mat.cake,0,.8,0,truck);pile.scale.set(1.1,1,.75);
+/* sludge pipes (translucent) */
+const SP=[{p:[[-10,.6,0],[-10,.6,4.9],[-10,.6,8.6]],c:0x4a3a24,r:.4},{p:[[20,.6,0],[20,.6,7],[-7.6,.6,7],[-8.6,.6,9]],c:0x5a4630,r:.3},
+ {p:[[20,.5,-.3],[20,.5,-6.2],[-2.6,.5,-6.2],[-2.6,.5,-3]],c:0x8a6d3d,r:.7},{p:[[-7.6,.6,11],[-2.9,.6,12]],c:0x3d3020,r:.35},{p:[[2.9,.6,12],[4.1,.6,12]],c:0x3d3020,r:.35},{p:[[9.9,.6,12],[15,.6,12]],c:0x3d3020,r:.35}];
+SP.forEach(s=>{const pts=s.p.map(p=>V(...p));const cu=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)cu.add(new THREE.LineCurve3(pts[i],pts[i+1]));s.curve=cu;s.L=cu.getLength();
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=a.distanceTo(b);const m=add(new THREE.CylinderGeometry(.18,.18,L,10,1,true),mat.pipe,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);m.castShadow=false;m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())}});
+const NSL=SP.reduce((a,s)=>a+Math.floor(s.L/.6),0);
+const sludgeP=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,6,4),new THREE.MeshBasicMaterial({color:0xffffff}),NSL);sludgeP.frustumCulled=false;scene.add(sludgeP);sludgeP.setColorAt(0,new THREE.Color());
+/* control building + lab */
+B(7,3.5,5,mat.white,-22,1.75,9);B(7.2,.3,5.2,mat.blue,-22,3.6,9);for(let i=0;i<4;i++)B(1,1,.05,M(0x223038,{roughness:.2}),-24.6+i*1.6,2,11.52);
+/* water particles */
+const NWP=460;const wp=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),NWP);wp.frustumCulled=false;scene.add(wp);wp.setColorAt(0,new THREE.Color());
+const SPAWN=7;// per second at Q=1
+
+/* ---------- labels ---------- */
+const LB=[['ตะแกรงดักขยะ',[-26.2,3.4,0]],['บ่อดักกรวดทราย',[-21.2,1.8,0]],['ถังตกตะกอนขั้นต้น',[-10,2.9,0]],['บ่อเติมอากาศ',[5,2.2,0]],['ถังตกตะกอนขั้นที่สอง',[20,2.9,0]],['ฆ่าเชื้อด้วย UV',[29,2.2,0]],['ปล่อยลงแม่น้ำ',[36,1.4,0]],
+ ['ถังทำข้นตะกอน',[-10,2.4,11]],['ถังหมักไร้อากาศ',[3.5,8.8,12]],['หอเผาก๊าซชีวภาพ',[13.5,9,16]],['รีดน้ำตะกอน',[18,3.9,12]],['อาคารเป่าอากาศ',[5,3.9,-9.5]],['ท่อตะกอนวนกลับ (RAS)',[9,1.4,-6.2]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const LABST={0:0,1:1,2:2,3:3,4:4,5:5,6:6};
+const pv=V(0,0,0);
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight,act=follow&&fSt>=0?STG[fSt].s:-1;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![2,3,5,8].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',i<=6&&i===act)});}
+
+/* ---------- state ---------- */
+let st={T:DAYS*8/24,speed:1,paused:false,lab:true};
+let follow=null,fPos=V(0,0,0),fSt=-1,fProg=0;
+const JN=[{n:'ดักขยะ',a:0,b:2,c:'#5a4630'},{n:'ดักกรวดทราย',a:2,b:4,c:'#6b5638'},{n:'ตกตะกอนขั้นต้น',a:4,b:7,c:'#7a6a48'},{n:'เติมอากาศ',a:7,b:8,c:'#a88752'},{n:'ตกตะกอนขั้นที่สอง',a:8,b:11,c:'#7fb0c0'},{n:'ฆ่าเชื้อ UV',a:11,b:12,c:'#4fc6e0'},{n:'แม่น้ำ',a:12,b:14,c:'#6fd6ee'}];
+JN.forEach(j=>j.w=STG.slice(j.a,j.b).reduce((a,s)=>a+s.d,0));
+$('trk').innerHTML=JN.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${s.w};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.n}</div></div>`).join('');
+const tv=V(0,0,0),dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color();
+const hourOf=T=>((T/DAYS*24)%24+24)%24;
+function update(T,dt){
+ const h=hourOf(T),q=Qf(h);
+ waterMats.forEach((m,i)=>{m.map.offset.x=(T*.02*(1+i%3))%1;m.map.offset.y=(T*.013)%1});riverM.map.offset.y=(-T*.05)%1;
+ // rake
+ const rp=(T%6)/6;const ry=rp<.6?rp/.6:1-(rp-.6)/.4;rake.position.set(-26.2+Math.sin(.5)*(.3+2.2*ry)*1+.0,.3+2.2*ry*Math.cos(.5),0);rake.rotation.z=-.5;
+ for(let i=0;i<14;i++){const f=((T*.35+i/14)%1);dm.position.set(-26.2+f*1.0+(i%3)*.1,.6+f*1.9,-.6+i*.09);dm.rotation.set(0,i,0);dm.scale.setScalar(f<.92?1:0);dm.updateMatrix();debris.setMatrixAt(i,dm.matrix)}debris.instanceMatrix.needsUpdate=true;
+ // clarifier bridges
+ CL1.br.rotation.y=-T*.08;CL2.br.rotation.y=-T*.07+1;thkBr.rotation.y=-T*.12;
+ // bubbles
+ const air=clamp(.35+.7*q,0,1);let bi=0;
+ for(let i=0;i<NBUB;i++){if(hsh(i*5+1)>air){bubbles.setMatrixAt(i,Z0);continue}const gx=-1.8+hsh(i)*13.6,gz=(hsh(i*3)<.5?-2.1:2.1)+(hsh(i*7)-.5)*3.4,f=((T*.9+hsh(i*13))%1);
+  dm.position.set(gx+Math.sin(T*3+i)*.05,.22+f*.72,gz);dm.rotation.set(0,0,0);dm.scale.setScalar(.6+f*.8);dm.updateMatrix();bubbles.setMatrixAt(i,dm.matrix)}
+ bubbles.instanceMatrix.needsUpdate=true;
+ for(let i=0;i<160;i++){if(hsh(i*9+4)>air){foam.setMatrixAt(i,Z0);continue}const gx=-1.8+hsh(i*2+9)*13.6,gz=(hsh(i*5+2)<.5?-2.1:2.1)+(hsh(i*11)-.5)*3.4,f=(T*.6+hsh(i*17))%1;
+  dm.position.set(gx,WY+.02,gz);dm.rotation.set(-Math.PI/2,0,0);dm.scale.setScalar(.4+Math.sin(f*Math.PI)*1.1);dm.updateMatrix();foam.setMatrixAt(i,dm.matrix)}foam.instanceMatrix.needsUpdate=true;
+ fan.forEach((f,i)=>f.rotation.y=T*(8+air*20)+i);
+ // water particles
+ const i1=Math.floor(T*SPAWN),i0=Math.max(0,Math.floor((T-LIFE)*SPAWN));let k=0,fHas=false;
+ for(let i=i1;i>=i0&&k<NWP;i--){const a=T-i/SPAWN;if(a<0||a>LIFE)continue;const qq=Qf(hourOf(i/SPAWN));const isF=follow&&follow.i===i;if(!isF&&hsh(i*31+7)>qq/QMAX)continue;
+  const si=waterAt(a,i,tv);const s=STG[si];tc.setHex(s.c).lerp(new THREE.Color(0xffffff),.25);if(si===STG.length-1){const u=(a-s.t0)/s.d;tc.lerp(new THREE.Color(0x3f8fb0),u)}
+  dm.position.copy(tv);dm.rotation.set(0,0,0);dm.scale.setScalar(isF?2:(si===STG.length-1?1-(a-s.t0)/s.d*.7:1));dm.updateMatrix();wp.setMatrixAt(k,dm.matrix);wp.setColorAt(k,isF?tc.setHex(0xffcc55):tc);k++;
+  if(isF){fPos.copy(tv);fHas=true;fSt=si;}}
+ for(;k<NWP;k++)wp.setMatrixAt(k,Z0);wp.instanceMatrix.needsUpdate=true;wp.instanceColor.needsUpdate=true;
+ // sludge particles
+ let n=0;SP.forEach((s,si)=>{const cnt=Math.floor(s.L/.6);tc.setHex(s.c);for(let j=0;j<cnt;j++){const u=((T*s.r/s.L)+j/cnt)%1;s.curve.getPointAt(u,tv);dm.position.copy(tv);dm.scale.setScalar(1);dm.rotation.set(0,0,0);dm.updateMatrix();sludgeP.setMatrixAt(n,dm.matrix);sludgeP.setColorAt(n,tc);n++}});
+ sludgeP.instanceMatrix.needsUpdate=true;sludgeP.instanceColor.needsUpdate=true;
+ // flame, belt, pile
+ flame.scale.set(1+.15*Math.sin(T*13),1+.25*Math.sin(T*9)+.1*Math.sin(T*23),1+.15*Math.cos(T*11));belt.material.color.setHex(0x2b3236);
+ const dayP=(h/24);pile.scale.set(.5+.7*dayP,.3+.9*dayP,.4+.5*dayP);pile.position.y=.75+.35*dayP;
+ if(follow){follow.has=fHas;if(!fHas&&T-follow.i/SPAWN>LIFE)follow.done=true}
+}
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งโรงบำบัด',[-26,36,42],[2,0,3]],['ตะแกรง + ดักกรวด',[-19,6,8],[-24,1,0]],['ถังตกตะกอน',[-3,9,10],[-10,1,0]],['บ่อเติมอากาศ',[13,7,9],[5,1,0]],['UV + แม่น้ำ',[24,6,9],[31,1,0]],['ตะกอน + ก๊าซชีวภาพ',[24,13,30],[8,3,13]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-30,46,36];t=[2,0,3];f=1.5}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+new ResizeObserver(()=>drawDay(hourOf(st.T))).observe(dc);
+
+/* ---------- controls ---------- */
+const SPD=[.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+let fOff=V(3,4,6);
+function stopFollow(){follow=null;fSt=-1;$('follow').setAttribute('aria-pressed',false);$('follow').textContent='ติดตามน้ำ 1 หยด'}
+$('follow').addEventListener('click',()=>{if(follow){stopFollow();return}
+ follow={i:Math.floor(st.T*SPAWN)+3};tw=null;$('follow').setAttribute('aria-pressed',true);$('follow').textContent='เลิกติดตาม';
+ [...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));controls.target.set(-33,1,0);fOff.set(3,4,6);camera.position.copy(controls.target).add(fOff);});
+
+/* ---------- readouts ---------- */
+const BODS=[220,220,210,210,150,150,150,80,40,15,15,10,10,10];
+function readouts(){const T=st.T,h=hourOf(T),q=Qf(h),flow=Math.round(20000/24*q/.62);
+ const hh=Math.floor(h),mm=Math.floor((h-hh)*60);
+ let vol=0;for(let x=0;x<h;x+=.1)vol+=20000/24*Qf(x)/.62*.1;
+ $('cVol').textContent=Math.round(vol).toLocaleString();$('cGas').textContent=Math.round(vol*.4).toLocaleString();$('cCake').textContent=(vol*.0009).toFixed(1);
+ const air=clamp(.35+.7*q,0,1);
+ const f={q:flow.toLocaleString(),do:(2+Math.sin(T*.4)*.15).toFixed(2),air:Math.round(air*100),rem:'95',dig:35,kwh:Math.round(vol*.4*2/24)};for(const x in f)$('f_'+x).textContent=f[x];
+ drawDay(h);
+ const ji=fSt>=0?JN.findIndex(j=>fSt>=j.a&&fSt<j.b):-1;
+ JN.forEach((s,i)=>{let w=0;if(follow&&ji>=0){if(i<ji)w=100;else if(i===ji){const a=T-follow.i/SPAWN,t0=STG[s.a].t0;w=clamp((a-t0)/s.w,0,1)*100}}if(follow&&follow.done)w=100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!!follow&&i===ji&&!follow.done)});
+ const clock=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ if(follow){$('hTitle').textContent=follow.done?'หยดน้ำนี้ไหลลงแม่น้ำแล้ว':`${clock} · ${STG[Math.max(0,fSt)].n}`;$('hSub').textContent=follow.done?'สะอาดพอจะปล่อยคืนธรรมชาติ':`BOD ราว ${BODS[Math.max(0,fSt)]} มก./ลิตร · กล้องเคลื่อนตามหยดน้ำ`}
+ else{$('hTitle').textContent=`${clock} · น้ำเข้า ${flow.toLocaleString()} ม³/ชม.`;$('hSub').textContent='กด "ติดตามน้ำ 1 หยด" เพื่อดูน้ำเสียกลายเป็นน้ำใส'}}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T,dt);
+ if(follow&&follow.has&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fPos,.15);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:DAYS*8/24;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

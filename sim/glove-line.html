@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานผลิตถุงมือยาง 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงงานผลิตถุงมือยางไนไตรล์ แม่พิมพ์รูปมือห้อยบนโซ่วิ่งเป็นวง จุ่มบ่อล้าง บ่อสารช่วยจับตัว บ่อน้ำยาง เข้าเตาอบเจล บ่อชะล้าง ม้วนขอบ เตาอบวัลคาไนซ์ ถอดถุงมือด้วยลม นับและบรรจุกล่อง ติดตามแม่พิมพ์ทีละขั้น (nitrile glove dipping line, former line simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--pan:#181b1f;--ln:#2c3238;--ink:#eef1f4;--mu:#9aa3ad;--acc:#4a8ae0;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c9d3db;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(15,17,19,.84);border:1px solid #3e4650;white-space:nowrap;color:#eef1f4}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#9aa3ad}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#0b0b0b;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#222a30;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:760px){.sg .n{writing-mode:vertical-rl;height:9em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top wrap"><h1>โรงงานผลิตถุงมือยาง</h1><p>แม่พิมพ์รูปมือ <i>→</i> ล้าง <i>→</i> จุ่มสารช่วยจับตัว <i>→</i> อบแห้ง <i>→</i> จุ่มน้ำยางไนไตรล์ <i>→</i> อบเจล <i>→</i> ชะล้าง <i>→</i> ม้วนขอบ <i>→</i> อบวัลคาไนซ์ <i>→</i> ถอดถุงมือ <i>→</i> นับ บรรจุกล่อง</p></header>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle"></b><span id="hSub"></span></div>
+    <div class="cnt">ถุงมือผลิตแล้ว <b id="cG">0</b> ชิ้น<br>กล่องเต็ม <b id="cB">0</b> · แม่พิมพ์ในวง <b>56</b></div>
+  </div>
+</section>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามแม่พิมพ์</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ผนังเตาโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+<section class="sec wrap">
+  <h2>เส้นทางของแม่พิมพ์หนึ่งรอบ</h2>
+  <p class="sub">แม่พิมพ์ทุกอันวิ่งวนไม่หยุด รอบละราว 100 วินาทีในโมเดล ได้ถุงมือ 1 ชิ้นต่อแม่พิมพ์ต่อรอบ</p>
+  <div class="trk" id="trk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ไม่ใช่ข้อมูลจากโรงงานจริง เวลาและขนาดในโมเดลย่อให้ดูง่าย</p>
+</section>
+
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">หัวใจของโรงงานคือโซ่ยาวที่พาแม่พิมพ์เซรามิกรูปมือนับพันอันวิ่งผ่านบ่อจุ่มและเตาอบ (ในโมเดลย่อเหลือ 56 อัน)</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const fmod=(a,b)=>((a%b)+b)%b;
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9d3db);scene.fog=new THREE.Fog(0xc9d3db,70,180);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=1.5;controls.maxDistance=120;
+scene.add(new THREE.HemisphereLight(0xf4f6f8,0x4a4e52,.78));
+const sun=new THREE.DirectionalLight(0xfff6e6,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:22,bottom:-22,near:1,far:110});scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const MB=c=>new THREE.MeshBasicMaterial({color:c});
+const mat={floor:M(0x9aa0a4,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),ss:M(0xd4d9dd,{metalness:.7,roughness:.25}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ white:M(0xeceeee,{roughness:.6}),blue:M(0x2a6fb0,{roughness:.5}),green:M(0x2f8a4a,{roughness:.5}),red:M(0xc0392b,{roughness:.5}),orange:M(0xf07a1a,{roughness:.45,metalness:.2}),
+ grate:M(0x5a6068,{metalness:.5,roughness:.5}),conc:M(0xbdb8ac,{roughness:.9}),glass:new THREE.MeshPhysicalMaterial({color:0xdfeef6,transparent:true,opacity:.22,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ glow:M(0x401000,{emissive:0xff5a10,emissiveIntensity:1.1}),water:new THREE.MeshStandardMaterial({color:0x4a90c0,transparent:true,opacity:.7,roughness:.1})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function dome(r,m,x,y,z,p){const o=add(new THREE.SphereGeometry(r,24,10,0,Math.PI*2,0,Math.PI/2),m,x,y,z,p);return o}
+function cone(r,h,m,x,y,z,p,down=true){const o=add(new THREE.ConeGeometry(r,h,24),m,x,y,z,p);if(down)o.rotation.x=Math.PI;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const FLOWS=[];const UP=V(0,1,0);
+function pipe(pts,r,m,flow){const P=pts.map(p=>V(...p));for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=b.clone().sub(a),L=d.length();if(L<1e-3)continue;
+  const o=add(new THREE.CylinderGeometry(r,r,L,10,1,true),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=false}
+ for(let i=1;i<P.length-1;i++)add(new THREE.SphereGeometry(r*1.15,10,8),m,P[i].x,P[i].y,P[i].z).castShadow=false;
+ if(flow){const f=Object.assign({pl:PL(pts),s:.9,n:8,sp:.8},flow);FLOWS.push(f);return f}}
+function tex(draw,w=128,h=64){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+let _sd=7;const rnd=()=>(_sd=(_sd*16807)%2147483647)/2147483647;
+const beltTex=tex((g,w,h)=>{g.fillStyle='#2b2d30';g.fillRect(0,0,w,h);g.fillStyle='#3a3d40';for(let x=0;x<w;x+=16)g.fillRect(x,0,3,h)});
+const rollTex=tex((g,w,h)=>{g.fillStyle='#8a9096';g.fillRect(0,0,w,h);g.fillStyle='#5a6066';for(let x=0;x<w;x+=12)g.fillRect(x,0,5,h)});
+const MATS=[];
+function belt(x0,x1,y,z,w,speed,t=beltTex,legs=true,ax='x'){const L=Math.abs(x1-x0),tt=t.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);const c=(x0+x1)/2;
+ const g=new THREE.Group();scene.add(g);if(ax==='x')g.position.set(c,0,z);else{g.position.set(z,0,c);g.rotation.y=-Math.PI/2}
+ B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),0,y-.05,0,g);for(const s of [-1,1])B(L,.24,.07,mat.steel,0,y-.08,s*(w/2+.04),g);
+ if(legs)for(let x=-L/2+.4;x<L/2;x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,s*w/2,g);MATS.push({tt,speed:speed*Math.sign(x1-x0)});return g}
+/* robot */
+function makeRobot(p,o={}){const L1=o.L1||1.9,L2=o.L2||1.9,HS=o.HS||1.4,col=o.col||mat.orange;const base=new THREE.Group();base.position.copy(p);scene.add(base);Cy(.45,.55,.4,mat.dark,'y',0,.2,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.4;base.add(tur);Cy(.38,.42,.5,col,'y',0,.25,0,tur,20);B(.42,.55,.5,col,0,.72,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.4;tur.add(sh);Cy(.24,.24,.56,mat.dark,'z',0,0,0,sh,16);B(L1,.28,.3,col,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.19,.19,.42,mat.dark,'z',0,0,0,el,14);B(L2,.2,.22,col,L2/2,0,0,el);Cy(.15,.15,.5,mat.blue,'x',-.2,0,0,el,12);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.11,.11,.26,mat.dark,'z',0,0,0,wr,12);B(.08,.36,.08,mat.steel,0,-.2,0,wr);
+ const tool=new THREE.Group();tool.position.y=-.4;wr.add(tool);const t=o.tool||'grip';
+ if(t==='grip'){B(.5,.1,.3,mat.dark,0,-.05,0,tool);for(const z of [-.12,.12])B(.06,.2,.06,mat.steel,0,-.18,z,tool)}
+ else if(t==='vac'){B(.7,.06,.5,mat.dark,0,-.05,0,tool);for(const x of [-.28,.28])for(const z of [-.18,.18])Cy(.06,.04,.08,M(0x222),'y',x,-.12,z,tool,10)}
+ else if(t==='spray'){Cy(.1,.15,.2,mat.steel,'y',0,-.1,0,tool,14);Cy(.16,.16,.04,mat.ss,'y',0,-.22,0,tool,18)}
+ else if(t==='torch'){Cy(.05,.03,.3,mat.dark,'y',0,-.15,0,tool,10)}
+ return {base,tur,sh,el,wr,tool,p:p.clone(),L1,L2,HS}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;r.tur.rotation.y=Math.atan2(-dz,dx);const rr=Math.hypot(dx,dz),yv=W.y-r.p.y-r.HS,L1=r.L1,L2=r.L2;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const cyl=(r,pt,prev)=>{const dx=pt.x-r.p.x,dz=pt.z-r.p.z;let a=Math.atan2(-dz,dx);if(prev!==undefined){while(a-prev>Math.PI)a-=2*Math.PI;while(a-prev<-Math.PI)a+=2*Math.PI}return [a,Math.hypot(dx,dz),pt.y]};
+function pathAt(r,keys,u,out){let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;const k0=keys[i],k1=keys[i+1];const f=E((u-k0[0])/Math.max(1e-6,k1[0]-k0[0]));
+ let prev;const c=keys.map(k=>{const v=cyl(r,k[1],prev);prev=v[0];return v});const a=lerp(c[i][0],c[i+1][0],f),rr=lerp(c[i][1],c[i+1][1],f);return out.set(r.p.x+Math.cos(a)*rr,lerp(c[i][2],c[i+1][2],f),r.p.z-Math.sin(a)*rr)}
+const TIP=.62;
+/* particles */
+const NP=2000;const PART=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}),NP);PART.frustumCulled=false;scene.add(PART);PART.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0),ov2=V(0,0,0);
+let _n=0;function P(x,y,z,c,s=1){if(_n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();PART.setMatrixAt(_n,dm.matrix);PART.setColorAt(_n,tc.setHex(c));_n++}
+/* instanced item helper */
+function pool(geo,m,n){const im=new THREE.InstancedMesh(geo,m,n);im.castShadow=true;im.frustumCulled=false;scene.add(im);let k=0;const api={im,begin(){k=0},put(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,col){if(k>=n)return;dm.position.set(x,y,z);dm.rotation.set(rx,ry,rz);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(col!==undefined){if(!im.instanceColor)im.setColorAt(0,new THREE.Color());im.setColorAt(k,tc.setHex(col))}k++},end(){for(let i=k;i<n;i++)im.setMatrixAt(i,Z0);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}};return api}
+const fl_=add(new THREE.PlaneGeometry(300,300),M(0x7e868c,{roughness:1}),0,0,0);fl_.rotation.x=-Math.PI/2;fl_.castShadow=false;
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ================= MODEL ================= */
+const DEF_T=120,CUTOK=true;
+const HUD_T='สายจุ่มถุงมือไนไตรล์',HUD_S='กด "ติดตามแม่พิมพ์" เพื่อดูถุงมือก่อตัวบนแม่พิมพ์',DONE_T='ถุงมือลงกล่องแล้ว';
+const FOFF=[3,3.5,8];
+B(56,.04,16,mat.floor,-2,.02,-1).castShadow=false;
+const R=2.2,RUN=44,N=56,TURN=Math.PI*R,L=2*RUN+2*TURN,dd=L/N,v=1.0,H=2.35;
+const DIPS=[[0,-19,-16,0xc8e0f0,'ล้างแม่พิมพ์'],[0,-14.5,-12.5,0xa8d8f0,'ล้างน้ำ'],[0,-11,-9,0xeae4d4,'สารช่วยจับตัว'],[0,-1,3,0x5a8ad8,'น้ำยางไนไตรล์'],[0,11,15,0xa8d8f0,'บ่อชะล้าง'],[1,-13,-10,0xa8d8f0,'ชะล้างหลังอบ']];
+const OVENS=[[0,-8,-3.2,'อบแห้ง'],[0,5,9,'อบเจล'],[1,-7,19,'เตาอบวัลคาไนซ์']];
+const sOf=(run,x)=>run===0?x+22:RUN+TURN+(22-x);
+const S_LAT=sOf(0,0),S_GEL=sOf(0,9),S_BEAD=sOf(0,17),S_CURE=sOf(1,-7),S_STRIP=sOf(1,-16.5);
+function bump(x,a,b){if(x<a-1.2||x>b+1.2)return 0;if(x<a)return E((x-a+1.2)/1.2);if(x<=b)return 1;return 1-E((x-b)/1.2)}
+function pathPos(s,o){s=fmod(s,L);let run=-1;if(s<RUN){o.set(-22+s,0,R);run=0}else if(s<RUN+TURN){const th=(s-RUN)/R;o.set(22+R*Math.sin(th),0,R*Math.cos(th))}else if(s<2*RUN+TURN){o.set(22-(s-RUN-TURN),0,-R);run=1}else{const th=(s-2*RUN-TURN)/R;o.set(-22-R*Math.sin(th),0,-R*Math.cos(th))}
+ let dip=0;if(run>=0)for(const d of DIPS)if(d[0]===run)dip=Math.max(dip,bump(o.x,d[1],d[2]));o.y=H-1.15*dip;return o}
+// chain rail
+for(const z of [R,-R])B(RUN,.12,.12,mat.steel,0,H+.65,z);for(const sx of [-1,1]){const t=add(new THREE.TorusGeometry(R,.06,6,24,Math.PI),mat.steel,sx*22,H+.65,0);t.rotation.x=Math.PI/2;t.rotation.z=sx>0?-Math.PI/2:Math.PI/2}
+for(let x=-22;x<=22;x+=4)for(const z of [R+.7,-R-.7]){B(.15,H+.8,.15,mat.yellow,x,(H+.8)/2,z);B(.15,.15,.75,mat.yellow,x,H+.8,z-Math.sign(z)*.35)}
+for(const sx of [-1,1]){const sp=Cy(1.1,1.1,.3,mat.dark,'y',sx*22,H+.65,0,scene,24);sp.userData.spin=sx}
+// tanks
+const liq=[];DIPS.forEach(d=>{const z=d[0]===0?R:-R,c=(d[1]+d[2])/2,w=d[2]-d[1]+1.4;B(w,1,1.3,mat.ss,c,.5,z);B(w-.1,.04,1.2,M(d[3],{roughness:.2,transparent:true,opacity:.9}),c,.96,z);B(.6,.5,.5,mat.blue,c,.25,z+Math.sign(z)*1)});
+// ovens
+OVENS.forEach(o=>{const z=o[0]===0?R:-R,c=(o[1]+o[2])/2,w=o[2]-o[1];const s=Math.sign(z);B(w,2.8,.08,CM(0xc9ced3),c,2.0,z+s*.85);B(w,2.8,.08,M(0xc9ced3),c,2.0,z-s*.85);B(w,.12,1.8,M(0xb8bec4),c,3.42,z);
+ for(let x=o[1]+.5;x<o[2];x+=1.3)B(.1,2.2,.05,M(0x3a1a0a,{emissive:0xff4a10,emissiveIntensity:.7}),x,1.9,z-s*.8);B(1.2,.8,.9,mat.white,c,3.9,z)});
+// beading brushes + stripper
+const brushes=[];for(const dz of [-.35,.35]){const b=Cy(.18,.18,1,M(0x4a3a2a,{roughness:.9}),'x',17,H-.15,R+dz,scene,14);brushes.push(b)}B(1.2,.3,1.4,mat.dark,17,H+.25,R);
+B(1.6,.4,1.6,mat.dark,-16.5,H+.35,-R);for(const dz of [-.5,.5])B(.1,1.2,.1,mat.steel,-16.5,1.6,-R+dz);const sRolls=[-.3,.3].map(dz=>Cy(.12,.12,1.2,mat.dark,'x',-16.5,.95,-R+dz,scene,12));
+// packing conveyor + box area
+belt(-R+.6,-8.6,.95,-16.5,1.1,.8,beltTex,true,'z');B(1.6,1.4,1.4,mat.white,-16.5,.7,-10.2);B(.5,.3,.05,M(0x0a2a3a,{emissive:0x0a4060}),-16.5,1.1,-9.49);
+belt(-15.5,-25,.5,-10.2,1.2,0,rollTex,false);B(3.2,.2,2.4,M(0xa0763e),-24,.1,-12.6);
+// glove texture
+const gTex=tex((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#fff';g.beginPath();g.roundRect(w*.28,h*.38,w*.44,h*.6,8);g.fill();for(let i=0;i<4;i++){g.beginPath();g.roundRect(w*(.3+i*.105),h*.06+(i===0||i===3?h*.06:0),w*.085,h*.4,6);g.fill()}g.beginPath();g.ellipse(w*.2,h*.48,w*.07,h*.16,-.5,0,6.3);g.fill()},64,128);
+const gMat=new THREE.MeshStandardMaterial({map:gTex,alphaTest:.5,side:THREE.DoubleSide,roughness:.6});
+/* instanced */
+const fPalm=pool(new THREE.BoxGeometry(.5,.55,.14),M(0xf2eee6,{roughness:.4}),N),fFing=pool(new THREE.CylinderGeometry(.05,.045,.36,8),M(0xf2eee6,{roughness:.4}),N*5);
+const gPalm=pool(new THREE.BoxGeometry(.53,.57,.17),M(0xffffff,{roughness:.45}),N),gFing=pool(new THREE.CylinderGeometry(.062,.056,.37,8),M(0xffffff,{roughness:.45}),N*5),gCuff=pool(new THREE.TorusGeometry(.2,.03,6,16),M(0xffffff),N);
+const rods=pool(new THREE.BoxGeometry(.05,.6,.05),mat.steel,N);
+const flat=pool(new THREE.PlaneGeometry(.55,.95),gMat,60);const boxes=pool(new THREE.BoxGeometry(1.0,.5,.7),M(0xe8e4dc),40);const lids=pool(new THREE.BoxGeometry(1.0,.04,.7),M(0x4a8ae0),40);
+const FX=[-.18,-.06,.06,.18,-.3],FY=[-.78,-.8,-.79,-.76,-.55];
+const C_WET=0x8ab8ff,C_GEL=0x3a7ad8,C_CURE=0x2a5ab8;
+function gloveState(s){s=fmod(s,L);if(s<S_LAT+.5||s>S_STRIP+.01)return null;return {col:s<S_GEL?C_WET:s<S_CURE?C_GEL:C_CURE,bead:s>=S_BEAD,slip:s>S_STRIP-.9?(s-(S_STRIP-.9))/.9:0}}
+// strip events
+const tEv=m=>(S_STRIP+m*dd)/v;const GPB=20,TF=.5,TC=(8.6-R)/.8;
+const tInBox=m=>tEv(m)+TF+TC+.4;
+const boxFull=b=>tInBox(b*GPB+GPB-1);
+function boxPos(b,T,o){const tf=boxFull(b);if(T<tf+.8)return o.set(-16.5,.25,-10.2);const u=T-tf-.8;if(u<3)return o.set(lerp(-16.5,-22.2,E(u/3)),.75,-10.2);const slot=fmod(b,12),bx=-25.1+(slot%3)*1.05,bz=-13.6+Math.floor(slot%6/3)*.75+0,by=.45+Math.floor(slot/6)*.5;
+ if(u<4)return o.set(lerp(-22.2,bx,E(u-3)),lerp(.75,by,E(u-3)),lerp(-10.2,bz,E(u-3)));return o.set(bx,by,bz)}
+const mStart=T=>Math.floor((v*T-S_STRIP)/dd);
+function update(T){
+ fPalm.begin();fFing.begin();gPalm.begin();gFing.begin();gCuff.begin();rods.begin();
+ for(let j=0;j<N;j++){const s=j*dd+v*T;pathPos(s,ov);fPalm.put(ov.x,ov.y-.33,ov.z);rods.put(ov.x,ov.y+.3,ov.z);for(let k=0;k<5;k++)fFing.put(ov.x+FX[k],ov.y+FY[k],ov.z,0,0,k===4?.6:0);
+  const g=gloveState(s);if(g){const sy=-g.slip*.9;gPalm.put(ov.x,ov.y-.33+sy,ov.z,0,0,0,1,1,1,g.col);for(let k=0;k<5;k++)gFing.put(ov.x+FX[k],ov.y+FY[k]+sy,ov.z,0,0,k===4?.6:0,1,1,1,g.col);if(g.bead)gCuff.put(ov.x,ov.y-.06+sy,ov.z,Math.PI/2,0,0,1.25,.45,1,g.col)}
+  // drips after latex
+  const x=ov.x;if(fmod(s,L)>sOf(0,3)&&fmod(s,L)<sOf(0,5.2))for(let q=0;q<3;q++){const f=fmod(T*2+q/3+j*.3,1);P(x+(hsh(q+j)-.5)*.3,ov.y-.95-f*.9,ov.z,C_WET,.7)}}
+ fPalm.end();fFing.end();gPalm.end();gFing.end();gCuff.end();rods.end();
+ brushes.forEach((b,i)=>b.rotation.x=T*(i?8:-8));sRolls.forEach((b,i)=>b.rotation.x=T*(i?6:-6));scene.children.forEach(c=>{if(c.userData.spin)c.rotation.y=T*v/R*c.userData.spin});
+ // gloves after strip
+ flat.begin();const m1=mStart(T);
+ for(let m=m1-40;m<=m1;m++){const t=T-tEv(m);if(t<0)continue;if(t<TF){flat.put(-16.5,lerp(1.4,.97,t/TF),-R,-Math.PI/2*(t/TF),0,0,1,1,1,C_CURE);continue}
+  const z=-R-.8*(t-TF);if(z>-8.6){flat.put(-16.5,.96,z,-Math.PI/2,0,0,1,1,1,C_CURE);continue}if(t<TF+TC+.4){flat.put(-16.5,lerp(.96,.6,(t-TF-TC)/.4),lerp(-8.6,-10.2,(t-TF-TC)/.4),-Math.PI/2,0,0,1,1,1,C_CURE)}}
+ if(T-tEv(m1)<.5)for(let q=0;q<14;q++){const f=fmod(T*3+q/14,1);P(-16.5+(hsh(q)-.5)*.6,1.6-f*.6,-R+(hsh(q*3)-.5)*.6,0xffffff,.8+f)}
+ flat.end();
+ // boxes
+ boxes.begin();lids.begin();const bNow=Math.floor((m1)/GPB);
+ for(let b=bNow-14;b<=bNow+1;b++){const tf=boxFull(b);const start=b>0?boxFull(b-1)+.8:-1e9;if(T<start)continue;if(T>tf+.8+4+12*GPB*dd/v)continue;boxPos(b,T,ov);boxes.put(ov.x,ov.y,ov.z,0,0,0,1,1,1,0xe8e4dc);if(T>tf)lids.put(ov.x,ov.y+.27,ov.z,0,0,0,1,1,1,0x4a8ae0);
+}
+ boxes.end();lids.end();
+ // oven heat + tank bubbles
+ OVENS.forEach((o,i)=>{const z=o[0]===0?R:-R;for(let q=0;q<10;q++){const f=fmod(T*.6+q/10,1);P(lerp(o[1],o[2],hsh(q+i*30)),.8+f*2.4,z+(hsh(q*7)-.5)*1.2,0xff8a3a,.5)}});
+ DIPS.forEach((d,i)=>{const z=d[0]===0?R:-R;for(let q=0;q<5;q++){const f=fmod(T*.5+q/5,1);P(lerp(d[1],d[2],hsh(q+i*9)),.98+f*.15,z+(hsh(q*5+i)-.5)*.9,0xffffff,.5)}});
+}
+const SEG=[[0,9.5],[9.5,19],[19,26],[26,38],[38,44],[44,sOf(1,-7.5)],[sOf(1,-7.5),sOf(1,-15.5)],[sOf(1,-15.5),S_STRIP+.01]];
+const ST=[['ล้างแม่พิมพ์','#a8d8f0'],['สารช่วยจับตัว + อบแห้ง','#eae4d4'],['จุ่มน้ำยางไนไตรล์','#5a8ad8'],['อบเจล + ชะล้าง','#e2543a'],['ม้วนขอบ','#8a6a4a'],['อบวัลคาไนซ์','#e2543a'],['ชะล้างหลังอบ','#a8d8f0'],['ถอดถุงมือ','#ffffff'],['นับและบรรจุกล่อง','#4a8ae0']];
+const STW=[3,3,2,3,2,9,2,1.5,3];
+const HS=['แม่พิมพ์เซรามิกจุ่มกรดและด่างล้างคราบจากรอบก่อน','จุ่มแคลเซียมไนเตรตให้น้ำยางจับตัวบนผิว แล้วอบให้แห้ง','จุ่มน้ำยางไนไตรล์ ฟิล์มน้ำยางเกาะเป็นรูปมือ','อบให้ฟิล์มเซ็ตตัว แล้วจุ่มน้ำชะสารเคมีที่เหลือ','แปรงหมุนม้วนขอบข้อมือให้เป็นขอบหนา','อบ ~120 °C ให้ยางเชื่อมโยงโมเลกุล แข็งแรงและยืดหยุ่น','ล้างสารตกค้าง ลดการแพ้','ลมเป่าและลูกกลิ้งดึงถุงมือหลุดจากแม่พิมพ์ กลับด้านออก','เครื่องนับถุงมือลงกล่อง กล่องเต็มเรียงลงพาเลท'];
+const STLAB={0:[0,1],1:[2,3],2:[4],3:[5,6],4:[7],5:[8],6:[9],7:[10],8:[11]};
+const LB=[['ล้างแม่พิมพ์',[-17.5,1.8,R+.9]],['ล้างน้ำ',[-13.5,1.6,R+.9]],['สารช่วยจับตัว',[-10,1.8,R+.9]],['อบแห้ง',[-5.6,3.9,R]],['น้ำยางไนไตรล์',[1,1.8,R+.9]],['อบเจล',[7,3.9,R]],['บ่อชะล้าง',[13,1.6,R+.9]],['ม้วนขอบ',[17,3.1,R]],['เตาอบวัลคาไนซ์',[6,4.4,-R]],['ชะล้างหลังอบ',[-11.5,1.8,-R-.9]],['ถอดถุงมือ',[-16.5,3.4,-R]],['นับและบรรจุกล่อง',[-16.5,2.2,-10.2]]];
+const LBPHONE=[0,4,8,10,11];
+const CAMS=[['ภาพรวมทั้งสาย',[-4,20,26],[-2,1.5,-1]],['บ่อจุ่มน้ำยาง',[-2,4.5,10],[-4,1.5,R]],['ม้วนขอบ + เตาอบ',[19,5,9],[14,2,0]],['ถอดถุงมือ',[-11,5,4],[-16.5,1.6,-R]],['บรรจุกล่อง',[-18,5,-3],[-20,.8,-10.5]]];
+const PHONE0=[[-4,34,30],[-2,1.5,-1]];
+function followStart(T){const s0=v*T;let j=Math.ceil((-s0)/dd);j=fmod(Math.ceil((L-fmod(s0,L))/dd),N);return {j}}
+function followStep(T,f){const s=fmod(f.j*dd+v*T,L);if(f.m===undefined){if(s>S_STRIP+.01&&f.started){const c=Math.floor((f.j*dd+v*T-S_STRIP)/L);f.m=c*N-f.j;}else{if(s<S_STRIP)f.started=true;pathPos(s,ov);f.pos=ov.clone().setY(ov.y+.6);for(let i=0;i<SEG.length;i++)if(s>=SEG[i][0]&&s<SEG[i][1]){f.stage=i;f.prog=(s-SEG[i][0])/(SEG[i][1]-SEG[i][0])}return}}
+ f.stage=8;const t=T-tEv(f.m);const b=Math.floor(f.m/GPB);if(T>boxFull(b)+4.8){f.done=true;return}
+ if(t<TF)f.pos=V(-16.5,1.6,-R);else{const z=-R-.8*(t-TF);if(z>-8.6)f.pos=V(-16.5,1.3,z);else{const bp=boxPos(b,T,V(0,0,0));f.pos=bp.clone().setY(bp.y+.9)}}f.prog=clamp(t/(TF+TC+4),0,1)}
+const FIGS=[['sp','แม่พิมพ์ผ่านจุดถอด','อัน/นาที'],['ot','อุณหภูมิเตาอบวัลคาไนซ์','°C'],['tsc','ความเข้มข้นน้ำยาง','%'],['th','ความหนาถุงมือ','มม.'],['out','กำลังผลิต (ไลน์จริง)','ชิ้น/ชม.'],['rj','คัดทิ้ง','%']];
+function readouts(T){const done=Math.max(0,mStart(T)-mStart(0));$('cG').textContent=done;$('cB').textContent=Math.max(0,Math.floor(done/GPB));
+ const f={sp:(60*v/dd).toFixed(1),ot:Math.round(120+Math.sin(T*.2)*3),tsc:(20+Math.sin(T*.1)*.3).toFixed(1),th:'0.07',out:'30,000',rj:(1.2+Math.sin(T*.05)*.2).toFixed(1)};for(const x in f)$('f_'+x).textContent=f[x]}
+const SPEC=[['แม่พิมพ์รูปมือ (Former)','#f2eee6','แม่พิมพ์เซรามิกห้อยบนโซ่ ไลน์จริงมีนับหมื่นอันวิ่งสองแถว ทุกอันผ่านทุกบ่อ ได้ถุงมือ 1 ชิ้นต่อรอบ'],['สารช่วยจับตัว (Coagulant)','#eae4d4','แคลเซียมไนเตรตเคลือบแม่พิมพ์บาง ๆ ทำให้น้ำยางที่จุ่มตามมาจับตัวเป็นฟิล์มทันที ความหนาถุงมือขึ้นกับความเข้มข้นและเวลาจุ่ม'],['น้ำยางไนไตรล์','#5a8ad8','ยางสังเคราะห์ ไม่มีโปรตีนยางธรรมชาติจึงลดการแพ้ ผสมสารวัลคาไนซ์และสี น้ำยางในบ่อต้องกวนและคุมอุณหภูมิตลอด'],['ชะล้าง (Leaching)','#a8d8f0','น้ำอุ่นชะสารเคมีและโปรตีนออก ทำก่อนและหลังอบ ลดสารตกค้างที่ทำให้ระคายเคือง'],['อบวัลคาไนซ์','#e2543a','เตายาวที่สุดในไลน์ ความร้อนทำให้สายโมเลกุลยางเชื่อมกัน ถุงมือแข็งแรง ยืดได้หลายเท่าโดยไม่ขาด'],['ถอดและบรรจุ','#4a8ae0','ลมเป่าและลูกกลิ้งดึงถุงมือออกจากแม่พิมพ์ กลับด้านในออก ตรวจด้วยกล้อง แล้วนับลงกล่อง 100 ชิ้น']];
+/* ================= /MODEL ================= */
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+const STWs=typeof STW!=='undefined'?STW:ST.map(()=>1);
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${STWs[i]};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+if(typeof CUTOK==='undefined'||!CUTOK)$('cut').remove();
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?(typeof STLAB!=='undefined'?STLAB[follow.stage]||[]:[]):[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&!LBPHONE.includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+let st={T:DEF_T,speed:1,paused:false,lab:true,cut:true};
+function step(T){MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});_n=0;for(const f of FLOWS){if(f.off)continue;const sp=f.sp/f.pl.L;for(let j=0;j<f.n;j++){f.pl.at((T*sp+j/f.n)%1,tv);P(tv.x,tv.y,tv.z,f.col,f.s)}}
+ update(T);for(let i=_n;i<NP;i++)PART.setMatrixAt(i,Z0);PART.instanceMatrix.needsUpdate=true;PART.instanceColor.needsUpdate=true;
+ if(follow){follow.pos=null;followStep(T,follow);if(follow.pos&&!follow.done){fMark.visible=true;fMark.position.copy(follow.pos);fRing.rotation.z=T*2}else fMark.visible=false}}
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8&&typeof PHONE0!=='undefined'){p=PHONE0[0];t=PHONE0[1];f=1.4}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;if($('cut'))$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+if($('cut'))$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});if(typeof onFollowStop==='function')onFollowStop()}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}follow=followStart(st.T);follow.stage=0;follow.prog=0;tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ step(st.T);const a=camera.aspect<.8?1.5:1;controls.target.copy(follow.pos||V(...CAMS[0][2]));fOff.set(FOFF[0]*a,FOFF[1]*a,FOFF[2]*a);camera.position.copy(controls.target).add(fOff)});
+function hud(){const T=st.T;readouts(T);
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const w=follow.done||i<s?100:i===s?clamp(follow.prog??.5,0,1)*100:0;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  $('hTitle').textContent=follow.done?DONE_T:(follow.title||ST[s][0]);$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS[s]}
+ else{$('hTitle').textContent=HUD_T;$('hSub').textContent=HUD_S}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;step(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){hud();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:DEF_T;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

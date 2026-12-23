@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานเครื่องดื่มกระป๋อง 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของสายการผลิตเครื่องดื่มกระป๋อง ตั้งแต่เครื่องยกกระป๋องเปล่าออกจากพาเลท ล้างแบบคว่ำ เครื่องบรรจุแบบหมุนและเครื่องปิดฝาซีม อุโมงค์พาสเจอไรซ์ เป่าแห้ง พิมพ์วันที่ ตรวจระดับด้วยเอกซเรย์และคัดทิ้ง แพ็คถาด 24 กระป๋อง หุ้มฟิล์ม และเรียงพาเลท ผู้ชมหมุนกล้อง เลือกจุดดู ปรับความเร็ว และติดตามกระป๋องหนึ่งใบได้ (beverage canning line, can filler and seamer simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--pan:#181b1f;--ln:#2a2f35;--ink:#eef1f3;--mu:#9da5ad;--acc:#e5304a;--alu:#c9d0d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:72ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>โรงงานเครื่องดื่มกระป๋อง</h1>
+  <p>ยกกระป๋องจากพาเลท <i>→</i> ล้างแบบคว่ำ <i>→</i> บรรจุ <i>→</i> ปิดฝาซีม <i>→</i> พาสเจอไรซ์ <i>→</i> เป่าแห้ง <i>→</i> พิมพ์วันที่ <i>→</i> เอกซเรย์ <i>→</i> แพ็คถาด <i>→</i> พาเลท</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,68vh,720px);background:#16191c;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(12,14,16,.82);border:1px solid #3d444b;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#8e979f}
+.lab.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(12,14,16,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(12,14,16,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">240 กระป๋อง/นาที</b><span id="hSub">กด "ติดตามกระป๋อง 1 ใบ" เพื่อดูตั้งแต่กระป๋องเปล่าจนขึ้นพาเลท</span></div>
+    <div class="cnt">บรรจุแล้ว <b id="cFill">0</b> · คัดทิ้ง <b id="cRej">0</b><br>ถาด <b id="cTray">0</b> · พาเลท <b id="cPal">0</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.btn.alt{border-color:var(--alu);color:var(--alu)}
+.btn.alt[aria-pressed=true]{background:var(--alu);color:#15181b}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><button class="btn alt" id="follow" aria-pressed="false">ติดตามกระป๋อง 1 ใบ</button><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:75ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#262b31;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--alu)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:var(--alu);font-weight:600}
+@media(max-width:600px){.sg .n{writing-mode:vertical-rl;height:7.5em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของกระป๋องหนึ่งใบ</h2>
+  <p class="sub">ความยาวแต่ละช่องคือสัดส่วนเวลาที่กระป๋องอยู่ในแต่ละสถานี อุโมงค์พาสเจอไรซ์ใช้เวลานานที่สุด</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ค่าบนหน้าจอสาย (สด)</h2>
+  <p class="sub">ค่าตามจังหวะของแบบจำลอง</p>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง กระป๋องทุกใบที่ 41 ถูกจำลองให้บรรจุไม่เต็ม เพื่อให้เห็นเอกซเรย์จับและคัดทิ้ง สายจริงเร็วได้ถึง 1,500–2,000 กระป๋อง/นาที</p>
+</section>
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละเครื่อง</h2>
+  <p class="sub">กระป๋องอะลูมิเนียม 330 มล. เครื่องดื่มอัดก๊าซ</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['ยกกระป๋องจากพาเลท','#c9d0d6','กระป๋องเปล่าพิมพ์ลายมาจากโรงงานกระป๋องเป็นชั้น ๆ คั่นด้วยแผ่นรอง แขนกวาดดันทีละชั้นลงสายพาน แล้วรีดเป็นแถวเดียว',['พาเลทละ ~8,000 กระป๋อง (ของจริง)']],
+ ['ล้างแบบคว่ำ','#5ec8f0','รางบิดพลิกกระป๋องคว่ำลง ฉีดน้ำหรือลมสะอาดเข้าไป แล้วพลิกกลับ',['ไล่ฝุ่นและเศษออกก่อนบรรจุ']],
+ ['บรรจุและปิดฝาซีม','#e5304a','วาล์วบรรจุบนวงล้อหมุนเติมเครื่องดื่มเย็นภายใต้แรงดัน CO₂ แล้วส่งตรงเข้าเครื่องซีมที่ม้วนฝาเข้ากับขอบกระป๋อง 2 ครั้ง',['บรรจุ 36 หัว เครื่องซีม 16 หัว (จำลอง)','บรรจุที่ ~3 °C เพื่อให้ก๊าซละลายอยู่','ฝาวางบนกระป๋องภายในไม่กี่มิลลิวินาที']],
+ ['พาสเจอไรซ์และเป่าแห้ง','#f2a33a','สเปรย์น้ำอุ่นขึ้นจนถึง ~62 °C แล้วลดลง เพื่อฆ่าเชื้อโดยไม่ทำให้รสเปลี่ยน แล้วใบลม (air knife) เป่าน้ำออก',['โซนอุ่น → คงอุณหภูมิ → ทำให้เย็น']],
+ ['พิมพ์วันที่และเอกซเรย์','#ffd23f','อิงก์เจ็ตพิมพ์วันหมดอายุที่ก้นกระป๋อง เอกซเรย์ตรวจระดับในกระป๋อง ใบที่ต่ำเกินถูกดีดออก',['ตรวจได้ทุกใบโดยไม่ต้องเปิด']],
+ ['แพ็คถาดและพาเลท','#b08a56','จัดกระป๋องเป็นกลุ่ม 4 × 6 บนถาดกระดาษ หุ้มฟิล์ม อบหด แล้วหุ่นยนต์เรียงลงพาเลท',['ถาดละ 24 กระป๋อง','ชั้นละ 4 ถาด × 4 ชั้น = 16 ถาด/พาเลท (จำลอง)']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const FIGS=[['cpm','ความเร็วสาย','กระป๋อง/นาที'],['fv','ปริมาตรล่าสุด','มล.'],['co2','CO₂ ในเครื่องดื่ม','vol'],['pt','พาสเจอไรซ์สูงสุด','°C'],['seam','ความหนาตะเข็บซีม','มม.'],['rj','อัตราคัดทิ้ง','%']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x16191c);scene.fog=new THREE.Fog(0x16191c,55,120);
+const camera=new THREE.PerspectiveCamera(42,1,.03,260);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1;controls.maxDistance=80;
+scene.add(new THREE.HemisphereLight(0xeef2f6,0x2a2826,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(-6,28,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;
+Object.assign(sun.shadow.camera,{left:-28,right:28,top:16,bottom:-16,near:1,far:80});sun.target.position.set(5,0,4);scene.add(sun,sun.target);
+const fillL=new THREE.DirectionalLight(0xbcd6ff,.35);fillL.position.set(20,10,-12);scene.add(fillL);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o));
+const mat={floor:M(0x3a4046,{roughness:.85}),body:M(0xe3e8eb,{roughness:.45}),steel:M(0xb4bcc3,{metalness:.75,roughness:.28}),dark:M(0x2a3036,{roughness:.7}),
+ red:M(0xe5304a,{roughness:.45}),blue:M(0x2a6fb0,{roughness:.45}),yellow:M(0xf2b600,{roughness:.5}),wood:M(0xb08a56,{roughness:.9}),card:M(0xc9a26a,{roughness:.85}),
+ glass:new THREE.MeshPhysicalMaterial({color:0xdff2fb,transparent:true,opacity:.13,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ water:new THREE.MeshBasicMaterial({color:0x9ad8ff,transparent:true,opacity:.7}),xr:M(0x111111,{emissive:0x7cff9a,emissiveIntensity:.3}),
+ film:new THREE.MeshPhysicalMaterial({color:0xeaf6ff,transparent:true,opacity:.22,roughness:.08,depthWrite:false}),glow:M(0x2a0c04,{emissive:0xff6a1a,emissiveIntensity:1})};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+
+/* ---------- path ---------- */
+const VB=1.4,D=2*Math.PI*2/36,RS=16*D/(2*Math.PI);
+const SEGS=[];let Ltot=0;
+function line(x1,z1,x2,z2){const L=Math.hypot(x2-x1,z2-z1),g={s0:Ltot,L,f:u=>[x1+(x2-x1)*u,z1+(z2-z1)*u]};SEGS.push(g);Ltot+=L;return g}
+function arc(cx,cz,r,a0,dir){const L=r*Math.PI,g={s0:Ltot,L,cx,cz,r,a0,dir,f:u=>{const a=a0+dir*Math.PI*u;return [cx+r*Math.cos(a),cz+r*Math.sin(a)]}};SEGS.push(g);Ltot+=L;return g}
+const sL0=line(-18,0,-6,0);
+const aFill=arc(-3,2,2,-Math.PI/2,1);
+// fix: entry to filler from (-6,0) -> (-3,0)
+SEGS.length=0;Ltot=0;
+const L0=line(-18,0,-3,0);
+const AF=arc(-3,2,2,-Math.PI/2,1);
+const AS=arc(-3,4+RS,RS,-Math.PI/2,-1);
+const ZL=4+2*RS;
+const L3=line(-3,ZL,22,ZL);
+const LEND=Ltot;
+const sx=x=>L3.s0+(x+3);
+const S_RIN0=-13+18,S_RIN1=-7+18;// rinser x -13..-7 on L0
+const S_PAS0=sx(0),S_PAS1=sx(10),S_COD=sx(13),S_XR=sx(15),S_REJ=sx(16.3),S_PACK=sx(21);
+function at(s){for(const g of SEGS)if(s<=g.s0+g.L)return g.f(Math.max(0,(s-g.s0)/g.L));return SEGS[SEGS.length-1].f(1)}
+const isRej=j=>j%41===23;
+const rejCount=j=>j>=23?Math.floor((j-23)/41)+1:0;
+const good=j=>j+1-rejCount(j);
+
+/* floor */
+const fl=add(new THREE.PlaneGeometry(160,160),mat.floor,3,0,4);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+const grid=new THREE.GridHelper(100,100,0x4a5158,0x41484f);grid.position.set(3,.003,4);scene.add(grid);
+{const yl=M(0xf2b600,{roughness:.8});for(const [x1,z1,x2,z2] of [[-26,-2.2,30,-2.2],[-26,9,30,9]]){const o=B(x2-x1,.01,.1,yl,(x1+x2)/2,.006,z1);o.castShadow=false}}
+const CY=.95;
+/* conveyors */
+function conv(x1,x2,z,w=.3){B(x2-x1,.06,w,mat.dark,(x1+x2)/2,CY-.04,z);B(x2-x1,.18,w+.06,mat.body,(x1+x2)/2,CY-.15,z);B(x2-x1,.03,.03,mat.steel,(x1+x2)/2,CY+.2,z+w/2);B(x2-x1,.03,.03,mat.steel,(x1+x2)/2,CY+.2,z-w/2);
+ for(let x=x1+.4;x<x2;x+=2.2)for(const s of [-1,1])B(.06,CY-.2,.06,mat.dark,x,(CY-.2)/2,z+s*w/2)}
+conv(-18,-3,0);conv(-3,22.2,ZL);
+/* depalletizer */
+B(5,.2,3.6,mat.steel,-21,.1,0);B(3,.15,3,mat.wood,-21.3,.3,0);
+for(const [x,z] of [[-23.4,-1.7],[-18.6,-1.7],[-23.4,1.7],[-18.6,1.7]])B(.18,4.6,.18,mat.yellow,x,2.3,z);B(5,.2,.2,mat.yellow,-21,4.6,-1.7);B(5,.2,.2,mat.yellow,-21,4.6,1.7);
+const sweep=B(.12,.5,2.8,mat.red,-22.6,2,0);const elev=B(1.6,.08,3,mat.steel,-18.9,1.0,0);
+const NLY=8,PER=10,LAYH=.42;
+const gCanLo=new THREE.CylinderGeometry(.11,.11,.4,10);gCanLo.translate(0,.2,0);
+const stackI=new THREE.InstancedMesh(gCanLo,M(0xd5dbe0,{metalness:.7,roughness:.3}),NLY*PER*PER);stackI.frustumCulled=false;scene.add(stackI);
+const sheets=[];for(let l=0;l<NLY;l++)sheets.push(B(2.8,.02,2.8,mat.card,-21.3,.38+l*LAYH,0));
+/* rinser */
+B(6.2,1.2,1.1,mat.glass,-10,1.25,0);B(6.2,.1,1.1,mat.body,-10,1.85,0);for(const s of [-1,1])B(6.2,.25,.05,mat.blue,-10,.75,s*.55);
+const jets=new THREE.InstancedMesh(new THREE.SphereGeometry(.025,5,4),mat.water,120);jets.frustumCulled=false;scene.add(jets);
+/* filler + seamer */
+C2();function C2(){}
+Cy(2.5,2.6,.9,mat.body,'y',-3,.45,2,scene,48);Cy(2.52,2.52,.1,mat.red,'y',-3,.86,2,scene,48);
+const fillG=new THREE.Group();fillG.position.set(-3,0,2);scene.add(fillG);
+Cy(2.25,2.25,.04,mat.steel,'y',0,.93,0,fillG,48);Cy(.3,.3,1.8,mat.steel,'y',0,1.8,0,fillG);Cy(2.2,2.2,.4,mat.steel,'y',0,2.55,0,fillG,48);
+const valves=[];for(let m=0;m<36;m++){const b=m*2*Math.PI/36,g=new THREE.Group();g.position.set(2*Math.cos(b),0,2*Math.sin(b));fillG.add(g);
+ Cy(.03,.03,.5,mat.steel,'y',0,2.1,0,g,8);const v=Cy(.07,.05,.12,mat.steel,'y',0,1.5,0,g,10);valves.push({b,v})}
+Cy(RS+.25,RS+.3,.9,mat.body,'y',-3,.45,4+RS,scene,32);Cy(RS+.27,RS+.27,.1,mat.red,'y',-3,.86,4+RS,scene,32);
+const seamG=new THREE.Group();seamG.position.set(-3,0,4+RS);scene.add(seamG);Cy(RS+.15,RS+.15,.04,mat.steel,'y',0,.93,0,seamG,32);Cy(.2,.2,1.5,mat.steel,'y',0,1.7,0,seamG);Cy(RS+.1,RS+.1,.3,mat.body,'y',0,2.45,0,seamG,32);
+const heads=[];for(let m=0;m<16;m++){const b=m*2*Math.PI/16,g=new THREE.Group();g.position.set(RS*Math.cos(b),0,RS*Math.sin(b));seamG.add(g);Cy(.025,.025,.6,mat.steel,'y',0,1.95,0,g,8);const h=Cy(.08,.08,.08,mat.dark,'y',0,1.55,0,g,12);heads.push({b,h})}
+// lid feeder
+Cy(.13,.13,1.4,mat.glass,'y',-1.6,2.0,5.4,scene,16);for(let i=0;i<20;i++)Cy(.11,.11,.03,mat.steel,'y',-1.6,1.35+i*.06,5.4,scene,12);
+add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-1.6,1.3,5.4),V(-2,1.15,5.1),V(-2.3,1.05,4.9)]),12,.06,8),mat.steel,0,0,0);
+// glass enclosure
+B(6.2,2.6,.04,mat.glass,-3,2.2,-.9);B(6.2,2.6,.04,mat.glass,-3,2.2,6.6);B(.04,2.6,7.5,mat.glass,.1,2.2,2.85);B(.04,2.6,7.5,mat.glass,-6.1,2.2,2.85);
+// product tanks
+for(const [x,r,h] of [[2.5,.6,2.6],[4,.6,2.6]]){Cy(r,r,h,mat.steel,'y',x,h/2,1.0,scene,28);Cy(r,r*.5,.3,mat.steel,'y',x,h+.15,1.0,scene,28)}
+add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(2.5,2.9,1),V(1,3.3,1.6),V(-2,3.1,2),V(-3,2.8,2)]),24,.07,8),mat.steel,0,0,0);
+B(1.2,1.6,.8,mat.body,5.6,.8,1);
+/* pasteurizer */
+B(10.4,1.9,1.6,mat.body,5,1.35,ZL);B(10.4,.5,1.6,mat.body,5,.25,ZL);B(10.4,.9,.04,mat.glass,5,1.0,ZL+.81);
+const zc=[0x3fa0ff,0xffa23a,0xff6a3a,0xff6a3a,0xffa23a,0x3fa0ff];zc.forEach((c,i)=>B(1.6,.1,.05,M(0x111111,{emissive:c,emissiveIntensity:.9}),.9+i*1.7,2.15,ZL+.83));
+const spray=new THREE.InstancedMesh(new THREE.SphereGeometry(.02,4,3),mat.water,260);spray.frustumCulled=false;scene.add(spray);
+for(let i=0;i<5;i++)Cy(.18,.18,.6,mat.steel,'y',1+i*2,2.6,ZL-.4,scene,14);
+/* dryer, coder, xray, reject */
+B(.8,1.0,.9,mat.body,11.6,1.5,ZL);for(const s of [-1,1])B(.6,.05,.05,mat.blue,11.6,1.0,ZL+s*.25);
+B(.4,.5,.4,mat.dark,13,1.25,ZL-.4);const ink=B(.08,.05,.05,mat.yellow,13,1.02,ZL-.25);
+B(1.2,1.4,1.4,M(0xf2b600,{roughness:.5}),15,1.3,ZL);B(.6,.3,.05,mat.xr,15,1.3,ZL+.71);const xLamp=Cy(.08,.08,.1,M(0x111111,{emissive:0x33ff77,emissiveIntensity:1}),'y',15.45,2.1,ZL,scene,12);
+const pusher=Cy(.05,.05,.5,mat.steel,'z',16.3,1.15,ZL-.5,scene,10);Cy(.1,.1,.4,mat.blue,'z',16.3,1.15,ZL-.9,scene,14);
+B(.7,.6,.7,mat.red,16.3,.3,ZL+.8);
+/* packer + shrink + palletizer */
+B(2.4,1.8,1.6,mat.body,21.4,1.5,ZL);B(2.42,.15,1.62,mat.red,21.4,2.4,ZL);B(2.4,.6,.04,mat.glass,21.4,.9,ZL+.81);B(2.4,.6,1.6,mat.body,21.4,.3,ZL);
+const froll=Cy(.3,.3,1.4,M(0xeaf6ff,{roughness:.2}),'z',21.4,2.75,ZL,scene,24);
+B(7,.06,1.7,mat.dark,26,CY-.04,ZL);B(7,.2,1.74,mat.body,26,CY-.17,ZL);for(let x=23;x<29.5;x+=1.6)for(const s of [-1,1])B(.06,.72,.06,mat.dark,x,.36,ZL+s*.8);
+B(2.8,1.3,.15,mat.body,24.6,1.6,ZL-.85);B(2.8,1.3,.15,mat.body,24.6,1.6,ZL+.85);B(2.8,.2,1.85,mat.body,24.6,2.3,ZL);B(2.6,.04,1.5,mat.glow,24.6,2.18,ZL);B(2.6,1.1,.04,mat.glow,24.6,1.6,ZL-.76);
+const PX=31.5,PZ=ZL;
+for(const x of [28.6,34.4])for(const z of [ZL-2,ZL+2])B(.22,3.8,.22,mat.yellow,x,1.9,z);for(const z of [ZL-2,ZL+2])B(6,.25,.25,mat.yellow,31.5,3.8,z);
+const bridge=B(.3,.25,4.2,mat.dark,29.3,3.8,ZL);const trolley=B(.45,.35,.45,mat.red,29.3,3.65,ZL);const prod=B(.1,1,.1,mat.steel,29.3,3,ZL);
+const grip=new THREE.Group();scene.add(grip);B(1.2,.06,1.6,mat.steel,0,.03,0,grip);B(.04,.4,1.6,mat.dark,.62,-.17,0,grip);B(.04,.4,1.6,mat.dark,-.62,-.17,0,grip);
+for(const z of [-.85,-.4,0,.4,.85])B(2.4,.03,.35,mat.wood,PX,.135,PZ+z);for(const z of [-.75,0,.75])B(2.4,.12,.14,mat.wood,PX,.06,PZ+z);
+
+/* ---------- can instancing ---------- */
+const lathe=(pts,s=24)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),s);
+const gCan=lathe([[0,0],[.085,0],[.105,.025],[.11,.05],[.11,.36],[.095,.39],[.09,.4]]);
+const cc=document.createElement('canvas');cc.width=256;cc.height=128;{const g=cc.getContext('2d');const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#c8102e');gr.addColorStop(1,'#8a0a20');g.fillStyle=gr;g.fillRect(0,0,256,128);
+ g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,80);for(let x=0;x<=256;x+=8)g.lineTo(x,70+Math.sin(x/20)*10);g.lineTo(256,96);g.lineTo(0,96);g.fill();g.font='bold 30px sans-serif';g.fillText('SODA',22,52);g.fillText('SODA',150,52);
+ g.fillStyle='#d9dde0';g.fillRect(0,0,256,8);g.fillRect(0,120,256,8);}
+const canTex=new THREE.CanvasTexture(cc);canTex.encoding=THREE.sRGBEncoding;
+const canMat=new THREE.MeshStandardMaterial({map:canTex,metalness:.55,roughness:.3});
+const gLid=new THREE.CylinderGeometry(.092,.092,.015,18);const gLiq=new THREE.CircleGeometry(.085,16);gLiq.rotateX(-Math.PI/2);
+function IM(g,m,n){const o=new THREE.InstancedMesh(g,m,n);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.frustumCulled=false;o.castShadow=true;scene.add(o);return o}
+const NB=190;
+const I={can:IM(gCan,canMat,NB),lid:IM(gLid,M(0xd5dbe0,{metalness:.8,roughness:.25}),NB),liq:IM(gLiq,M(0x3a1a08,{roughness:.2,emissive:0x1a0a02}),NB)};
+const NP=40*24;
+const P={can:IM(gCan,canMat,NP),lid:IM(gLid,M(0xd5dbe0,{metalness:.8,roughness:.25}),NP)};
+const trays=[],films=[];for(let i=0;i<40;i++){const t=new THREE.Group();scene.add(t);B(1.0,.04,1.5,mat.card,0,.02,0,t);B(1.0,.1,.02,mat.card,0,.05,.75,t);B(1.0,.1,.02,mat.card,0,.05,-.75,t);B(.02,.1,1.5,mat.card,.5,.05,0,t);B(.02,.1,1.5,mat.card,-.5,.05,0,t);t.visible=false;trays.push(t);
+ const f=B(1.04,.44,1.54,mat.film,0,0,0);f.castShadow=false;f.visible=false;films.push(f)}
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0);
+function put(im,i,x,y,z,rx=0,ry=0,sy=1){dm.position.set(x,y,z);dm.rotation.set(rx,ry,0);dm.scale.set(1,sy,1);dm.updateMatrix();im.setMatrixAt(i,dm.matrix)}
+
+/* ---------- trays / pallet schedule ---------- */
+const tEnd=j=>(LEND+j*D)/VB;
+function trayLast(k){let j=24*(k+1)-1;while(good(j)<24*(k+1))j++;return j}
+const tDone=k=>tEnd(trayLast(k));
+const XOUT=22.8,VP=.9,XPICK=28.9;
+const tArr=k=>tDone(k)+.6+(XPICK-XOUT)/VP;
+const SLOTS=16;
+function slotPos(k){const s=k%SLOTS,l=Math.floor(s/4),c=s%2,r=Math.floor((s%4)/2);return [PX+(c?.55:-.55),.15+l*.5,PZ+(r?.78:-.78)]}
+const tRemove=k=>tArr((Math.floor(k/SLOTS)+1)*SLOTS)+.25;
+const CANOFF=[];for(let a=0;a<4;a++)for(let b=0;b<6;b++)CANOFF.push([(a-1.5)*.23,(b-2.5)*.23]);
+
+/* ---------- state ---------- */
+let st={T:120,speed:1,paused:false,lab:true};
+let follow=null,fPos=V(0,0,0),fSt=-1,fProg=0;
+const STN=[{n:'แถวเดียว',a:0,b:S_RIN0,c:'#c9d0d6',lab:0},{n:'ล้างแบบคว่ำ',a:S_RIN0,b:S_RIN1,c:'#5ec8f0',lab:1},{n:'เข้าเครื่อง',a:S_RIN1,b:AF.s0,c:'#7a8590',lab:1},{n:'บรรจุ',a:AF.s0,b:AS.s0,c:'#e5304a',lab:2},{n:'ปิดฝาซีม',a:AS.s0,b:L3.s0,c:'#b51e36',lab:3},
+ {n:'พาสเจอไรซ์',a:L3.s0,b:S_PAS1,c:'#f2a33a',lab:4},{n:'เป่าแห้ง + พิมพ์',a:S_PAS1,b:S_XR,c:'#9da5ad',lab:5},{n:'เอกซเรย์',a:S_XR,b:S_PACK,c:'#ffd23f',lab:6},{n:'แพ็คถาด',a:S_PACK,b:LEND+1,c:'#c9a26a',lab:7},{n:'อบหด + พาเลท',a:LEND+1,b:LEND+9,c:'#b08a56',lab:8}];
+$('trk').innerHTML=STN.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${((s.b-s.a)/VB).toFixed(2)};--c:${s.c}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s.n}</div></div>`).join('');
+const tv=V(0,0,0);let lastFill=330;
+function update(T){const vt=VB*T;
+ // wheels
+ const ph=g=>g.a0+g.dir*(vt-g.s0)/g.r;const pf=ph(AF);fillG.rotation.y=-pf;
+ for(const v of valves){const u=((((v.b+pf)-AF.a0)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/Math.PI;v.v.position.y=u<1&&u>.06&&u<.85?1.38:1.5}
+ const ps=ph(AS);seamG.rotation.y=-ps;
+ for(const h of heads){const u=((((h.b+ps)-AS.a0)*-1%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/Math.PI;const dn=u<1?seg(u,.15,.35)*(1-seg(u,.7,.9)):0;h.h.position.y=1.55-.13*dn;h.h.rotation.y=T*25*dn}
+ froll.rotation.y=vt*.2;
+ // depal stack
+ const PD=PER*PER*D/VB;const cyc=Math.floor(T/PD),pp=T/PD-cyc;const nL=NLY-(cyc%NLY);let si=0;
+ for(let l=0;l<NLY;l++){const vis=l<nL;sheets[l].visible=vis;for(let a=0;a<PER;a++)for(let b=0;b<PER;b++){if(!vis||(l===nL-1&&pp>.85)){stackI.setMatrixAt(si++,Z0);continue}
+   let x=-22.5+a*.24,z=-1.08+b*.24,y=.4+l*LAYH;if(l===nL-1&&pp>.7){x+=(pp-.7)/.15*2.6}put(stackI,si++,x,y,z)}}
+ stackI.instanceMatrix.needsUpdate=true;sweep.position.x=pp>.7&&pp<.85?-22.6+(pp-.7)/.15*2.6:-22.6;sweep.position.y=.4+(nL-1)*LAYH+.25;elev.position.y=.4+(nL-1)*LAYH-.02;
+ // rinse jets
+ for(let i=0;i<120;i++){const f=(T*2+i*.137)%1,x=-12.6+(i%24)*.22;put(jets,i,x,CY+.5-f*.45,(Math.sin(i)*.04),0,0,1)}jets.instanceMatrix.needsUpdate=true;
+ for(let i=0;i<260;i++){const f=(T*1.6+i*.071)%1,x=.3+(i%52)*.19;put(spray,i,x,2.1-f*.9,ZL+Math.sin(i*1.7)*.5)}spray.instanceMatrix.needsUpdate=true;
+ // cans
+ for(const k in I)for(let i=0;i<NB;i++)I[k].setMatrixAt(i,Z0);
+ const jmax=Math.floor(vt/D),jmin=Math.max(0,Math.ceil((vt-LEND-1)/D));let push=0,fHas=false;
+ for(let j=jmin;j<=jmax;j++){const s=vt-j*D;if(s<0||s>LEND)continue;const i=j%NB;let [x,z]=at(s),y=CY,rx=0;
+  if(isRej(j)&&s>S_REJ){const u=(s-S_REJ)/.45;if(u>1.6)continue;z=ZL+clamp(u,0,1)*.8;y=CY-Math.max(0,u-1)*.6}
+  if(isRej(j)&&s>S_REJ-.15&&s<S_REJ+.45)push=Math.max(push,1-Math.abs(s-S_REJ-.12)/.3);
+  if(s>S_RIN0&&s<S_RIN1){const u=(s-S_RIN0)/(S_RIN1-S_RIN0);rx=u<.25?Math.PI*E(u/.25):u<.75?Math.PI:Math.PI*(1-E((u-.75)/.25));if(rx>0)y=CY+.2-.2*Math.cos(rx)}
+  if(rx>Math.PI/2){dm.position.set(x,y+.2,z);dm.rotation.set(rx,0,0);dm.scale.set(1,1,1);dm.translateY(-.2);dm.updateMatrix();I.can.setMatrixAt(i,dm.matrix)}else put(I.can,i,x,y,z,rx);
+  const fu=(s-AF.s0)/AF.L,full=isRej(j)?.65:1,fil=s>AF.s0?seg(fu,.06,.85)*full:0;
+  const capped=s>AS.s0+AS.L*.2;
+  if(fil>0&&!capped)put(I.liq,i,x,y+.02+.33*fil,z);
+  if(s>AS.s0+AS.L*.08){const cu=(s-AS.s0)/AS.L,dy=.05*(1-seg(cu,.12,.35));put(I.lid,i,x,y+.4+dy,z,0,cu<1?cu*20:0)}
+  if(follow&&follow.j===j){fHas=true;fPos.set(x,y+.2,z)}}
+ pusher.position.z=ZL-.5+.32*push;xLamp.material.emissive.setHex(push>0?0xff3b3b:0x33ff77);
+ const ci=(((vt-S_COD)/D)%1+1)%1;ink.material.emissiveIntensity=0;
+ for(const k in I)I[k].instanceMatrix.needsUpdate=true;
+ // trays
+ for(const k in P)for(let i=0;i<NP;i++)P[k].setMatrixAt(i,Z0);trays.forEach(t=>t.visible=false);films.forEach(f=>f.visible=false);
+ const kNow=Math.floor(good(Math.max(0,Math.floor((vt-LEND)/D)))/24)+1;let gx=XPICK,gy=2.6,gz=ZL;let fTray=null;
+ for(let k=Math.max(0,kNow-22);k<=kNow;k++){const td=tDone(k);if(T<td+.6||T>tRemove(k))continue;const ta=tArr(k),q=T-ta;let x,y=CY,z=ZL;
+  if(q<0)x=XOUT+VP*(T-td-.6);
+  if(q>=0&&q<2.0){const [sx2,sy2,sz2]=slotPos(k);
+   if(q<.25)gy=2.6-(2.6-(CY+.48))*E(q/.25);else if(q<.55)gy=CY+.48+(2.6-CY-.48)*E((q-.25)/.3);else if(q<1.05){const u=E((q-.55)/.5);gx=XPICK+(sx2-XPICK)*u;gz=ZL+(sz2-ZL)*u;gy=2.6}
+   else if(q<1.4){gx=sx2;gz=sz2;gy=2.6-(2.6-(sy2+.48))*E((q-1.05)/.3)}else{const u=E((q-1.4)/.6);gx=sx2+(XPICK-sx2)*u;gz=sz2+(ZL-sz2)*u;gy=sy2+.48+(2.6-sy2-.48)*u}}
+  if(x===undefined)x=XPICK;if(q>=.25&&q<1.36){x=gx;y=gy-.48;z=gz}else if(q>=1.36){[x,y,z]=slotPos(k)}
+  const slot=k%40,t=trays[slot];t.visible=true;t.position.set(x,y,z);const f=films[slot],sc=q>=0?1:1.06-.06*seg(x,23.4,25.6);f.visible=x>22.9||q>=0;f.position.set(x,y+.22,z);f.scale.set(sc,sc,sc);
+  CANOFF.forEach(([ox,oz],b)=>{const ii=slot*24+b;put(P.can,ii,x+ox*.97,y+.04,z+oz);put(P.lid,ii,x+ox*.97,y+.44,z+oz)});
+  if(follow&&follow.k===k){fTray={x,y,z};}}
+ for(const k in P)P[k].instanceMatrix.needsUpdate=true;
+ bridge.position.x=gx;trolley.position.set(gx,3.65,gz);prod.scale.y=Math.max(3.5-gy,.01);prod.position.set(gx,(3.5+gy)/2,gz);grip.position.set(gx,gy,gz);
+ if(follow){if(follow.k===undefined){const s=vt-follow.j*D;if(s>LEND&&!isRej(follow.j))follow.k=Math.floor((good(follow.j)-1)/24);else if(isRej(follow.j)&&s>S_REJ+.8)follow.done='rej';
+   fSt=STN.findIndex(t=>s>=t.a&&s<t.b);if(fSt>=0)fProg=(s-STN[fSt].a)/(STN[fSt].b-STN[fSt].a)}
+  else{if(fTray){fPos.set(fTray.x,fTray.y+.5,fTray.z);fHas=true;const q=T-tArr(follow.k);fSt=q<0&&fTray.x<23.4?8:9;fProg=q<0?.5:clamp(q/2,0,1)}if(T>tArr(follow.k)+1.5){follow.done='pal';fSt=9;fProg=1}}
+  follow.has=fHas}
+}
+
+/* ---------- labels ---------- */
+const LB=[['ยกกระป๋องจากพาเลท',[-21,5.2,0]],['ล้างแบบคว่ำ',[-10,2.5,0]],['เครื่องบรรจุ',[-3,3.5,1.6]],['เครื่องปิดฝาซีม',[-1.5,2.9,4.9]],['อุโมงค์พาสเจอไรซ์',[5,2.9,ZL]],['เป่าแห้ง + พิมพ์วันที่',[12.3,2.4,ZL]],['เอกซเรย์ + คัดทิ้ง',[15.6,2.6,ZL]],['แพ็คถาด 24',[21.4,3.3,ZL]],['อบหด + พาเลท',[29,4.4,ZL]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight,act=follow&&fSt>=0?STN[fSt].lab:-1;
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,2,4,8].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',i===act)});}
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งสาย',[-10,20,26],[5,1,3]],['ยกจากพาเลท + ล้าง',[-13,5,7],[-16,1.5,0]],['บรรจุ + ปิดฝา',[2,5.5,-1.5],[-3,1.2,3]],['พาสเจอไรซ์ + เอกซเรย์',[10,4,12],[12,1.2,ZL]],['แพ็คถาด + พาเลท',[24,6,13],[28,1.2,ZL]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-16,24,22];t=[6,1,3];f=1.7}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+/* ---------- controls ---------- */
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+let fOff=V(1.8,1.6,2.6);
+function stopFollow(){follow=null;fSt=-1;$('follow').setAttribute('aria-pressed',false);$('follow').textContent='ติดตามกระป๋อง 1 ใบ'}
+$('follow').addEventListener('click',()=>{if(follow){stopFollow();return}
+ follow={j:Math.floor(VB*st.T/D)+2};tw=null;$('follow').setAttribute('aria-pressed',true);$('follow').textContent='เลิกติดตาม';
+ [...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));controls.target.set(-18,1.1,0);fOff.set(1.8,1.6,2.6);camera.position.copy(controls.target).add(fOff);});
+
+/* ---------- readouts ---------- */
+const cnt=(T,s)=>{const n=Math.floor((VB*T-s)/D)+1;return n>0?n:0};
+function readouts(){const T=st.T,filled=cnt(T,AF.s0+AF.L*.85),rej=rejCount(cnt(T,S_REJ)-1);let tr=0;while(tr<5000&&tDone(tr)<=T)tr++;let pal=0;while(T>tArr((pal+1)*SLOTS)+.25)pal++;
+ $('cFill').textContent=filled.toLocaleString();$('cRej').textContent=rej;$('cTray').textContent=tr;$('cPal').textContent=pal;
+ const lj=Math.floor((VB*T-AF.s0-AF.L*.85)/D);lastFill=lj>=0?(isRej(lj)?214:330+((lj*7919)%9-4)/10):0;
+ const f={cpm:Math.round(VB/D*60),fv:lastFill.toFixed(1),co2:(2.7+Math.sin(T*.3)*.05).toFixed(2),pt:(62+Math.sin(T*.5)*.4).toFixed(1),seam:(1.12+Math.sin(T*.9)*.01).toFixed(2),rj:filled?(rej/Math.max(1,cnt(T,S_REJ))*100).toFixed(1):'0.0'};for(const x in f)$('f_'+x).textContent=f[x];
+ STN.forEach((s,i)=>{let w=0;if(follow&&fSt>=0)w=follow.done==='pal'?100:i<fSt?100:i>fSt?0:clamp(fProg,0,1)*100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!!follow&&i===fSt&&!follow.done)});
+ if(follow){const n=follow.j+1;$('hTitle').textContent=follow.done==='rej'?`กระป๋อง #${n} ถูกคัดทิ้ง`:follow.done==='pal'?`กระป๋อง #${n} ขึ้นพาเลทแล้ว`:`กระป๋อง #${n} · ${fSt>=0?STN[fSt].n:''}`;
+  $('hSub').textContent=follow.done==='rej'?'เอกซเรย์พบว่าบรรจุไม่เต็ม':follow.k!==undefined?`อยู่ในถาดที่ ${follow.k+1} (24 กระป๋อง)`:'กล้องเคลื่อนตามกระป๋อง ลากเพื่อหมุนมุมได้'}
+ else{$('hTitle').textContent=`${Math.round(VB/D*60)} กระป๋อง/นาที`;$('hSub').textContent='กด "ติดตามกระป๋อง 1 ใบ" เพื่อดูตั้งแต่กระป๋องเปล่าจนขึ้นพาเลท'}}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&follow.has&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fPos,.2);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>130){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:120;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

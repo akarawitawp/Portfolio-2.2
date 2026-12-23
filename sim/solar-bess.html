@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงไฟฟ้าโซลาร์และแบตเตอรี่ 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงไฟฟ้าพลังงานแสงอาทิตย์พร้อมระบบกักเก็บพลังงานแบตเตอรี่ แผงโซลาร์แบบหมุนตามดวงอาทิตย์ อินเวอร์เตอร์ ตู้แบตเตอรี่ สถานีไฟฟ้าย่อย และสายส่ง แสดงวงจรหนึ่งวันตั้งแต่เช้าถึงกลางคืน พร้อมจุดแสงวิ่งแสดงทิศทางและปริมาณไฟฟ้า กราฟพลังงานทั้งวัน เลือกสภาพอากาศ เลื่อนเวลา และเลือกมุมกล้องได้ (solar farm with battery energy storage BESS simulation, single-axis tracker)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--pan:#171e27;--ln:#28313c;--ink:#eaf0f5;--mu:#9aa8b5;--sun:#ffd23f;--bat:#3fe08a;--chg:#3fb6ff;--soc:#b48cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:68ch}
+.top i{font-style:normal;color:var(--sun)}
+</style>
+<header class="top wrap">
+  <h1>โรงไฟฟ้าโซลาร์และแบตเตอรี่</h1>
+  <p>แผงหมุนตามแดด <i>→</i> อินเวอร์เตอร์ <i>→</i> สถานีไฟฟ้าย่อย <i>→</i> สายส่ง ส่วนกลางวันเก็บไฟส่วนเกินลงแบตเตอรี่ แล้วปล่อยออกช่วงหัวค่ำ</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,66vh,720px);background:#0a1022;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(10,14,20,.8);border:1px solid #3a4652;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#8d9aa6}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(10,14,20,.84);border-radius:6px;border-left:3px solid var(--sun)}
+.hud b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.hud span{font-size:13px;color:var(--mu)}
+.live{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px}
+.live div{background:rgba(10,14,20,.84);border-radius:6px;padding:6px 10px;border-top:2px solid var(--c);font-size:13px;color:var(--mu);flex:1 1 120px}
+.live b{display:block;color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.live div{flex:1 1 40%;padding:4px 8px}.live b{font-size:15px}.hud b{font-size:24px}}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="clock">08:00</b><span id="phase">เช้า · แดดจัด</span></div>
+    <div class="live">
+      <div style="--c:var(--sun)">โซลาร์ผลิต<b id="lPV">0 MW</b></div>
+      <div style="--c:var(--bat)" id="lBatBox">แบตเตอรี่<b id="lBat">0 MW</b></div>
+      <div style="--c:var(--soc)">ไฟในแบต<b id="lSoc">0%</b></div>
+      <div style="--c:#ffffff">ส่งเข้าสายส่ง<b id="lGrid">0 MW</b></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--sun);color:#1c1500;border-color:var(--sun);font-weight:600}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+.tline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding-top:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun);background:transparent}
+.tline span{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="tline"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button><input type="range" id="slider" min="0" max="24" step="0.05" value="8" aria-label="เวลาของวัน"><span>00–24 น.</span></div>
+  <div class="bar"><div class="grp" id="jump"><span class="lbl">ไปที่</span></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp" id="wx"><span class="lbl">อากาศ</span></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:14px;max-width:75ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:8px}
+.key span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+#chart{width:100%;height:280px;display:block}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:20px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:26px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+</style>
+<section class="sec wrap">
+  <h2 id="chTitle">พลังงานตลอดวัน</h2>
+  <p class="sub">ช่วงกลางวันแบตเตอรี่ชาร์จด้วยไฟส่วนเกินจากโซลาร์ (ค่าลบในกราฟ) แล้วปล่อยไฟช่วง 17:30–22:00 ซึ่งเป็นช่วงที่คนใช้ไฟมากแต่ไม่มีแดดแล้ว เส้นแนวตั้งคือเวลาปัจจุบัน</p>
+  <div class="key"><span style="--c:var(--sun)">โซลาร์ผลิต</span><span style="--c:var(--bat)">แบตปล่อยไฟ</span><span style="--c:var(--chg)">แบตชาร์จ</span><span style="--c:#fff">ส่งเข้าสายส่ง</span><span style="--c:var(--soc)">ไฟในแบต (%) แกนขวา</span></div>
+  <canvas id="chart" aria-label="กราฟกำลังไฟฟ้าตลอดวัน"></canvas>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง หนึ่งวันในแบบจำลองยาว 3 นาทีที่ความเร็ว 1×</p>
+</section>
+
+<style>
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>สเปกแต่ละส่วน</h2>
+  <p class="sub">โรงไฟฟ้าขนาด 50 MW พร้อมแบตเตอรี่ 25 MW / 100 MWh (ในโมเดลย่อจำนวนแถวและตู้ลง)</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const SPEC=[
+ ['ลานแผงโซลาร์','#ffd23f','แผงติดบนแกนหมุนแนวเหนือ–ใต้ หันตามดวงอาทิตย์จากตะวันออกไปตะวันตก',['ระบบ single-axis tracker หมุนได้ ±52°','ช่วงเช้าและเย็นจะลดมุมลง (backtracking) กันแถวบังกันเอง','กลางคืนวางแผงราบ','ราว 62 MWp ฝั่ง DC']],
+ ['อินเวอร์เตอร์','#e7edf2','แปลงไฟกระแสตรงจากแผงเป็นกระแสสลับ แล้วยกแรงดันด้วยหม้อแปลงข้างตู้',['2 สถานี สถานีละ 25 MW','จำกัดกำลังส่งออกที่ 50 MWac (clipping)']],
+ ['แบตเตอรี่ BESS','#3fe08a','ตู้คอนเทนเนอร์แบตเตอรี่ลิเธียมไอรอนฟอสเฟต (LFP) พร้อมแอร์และระบบดับเพลิงในตัว',['25 MW / 100 MWh (4 ชั่วโมง)','ชาร์จช่วง 08:30–16:00 จากไฟส่วนเกิน','ปล่อยไฟช่วง 17:30–22:00 จนเหลือ 10%','แถบไฟข้างตู้: ฟ้า = ชาร์จ, เขียว = ปล่อย']],
+ ['สถานีไฟฟ้าย่อย','#b48cff','รวมไฟจากโซลาร์และแบตเตอรี่ แล้วยกแรงดันขึ้นระบบสายส่ง',['หม้อแปลงหลัก 33/115 kV','เบรกเกอร์ + โครงรับสาย (gantry)','อาคารควบคุมและระบบ SCADA']],
+ ['สายส่ง','#ffffff','ส่งไฟเข้าระบบของการไฟฟ้าผ่านเสาโครงเหล็ก',['115 kV 3 เฟส','กลางคืนดึงไฟเล็กน้อยมาใช้ภายในโรงไฟฟ้า']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const FIGS=[['epv','โซลาร์ผลิตวันนี้','MWh'],['eex','ส่งเข้าสายส่งวันนี้','MWh'],['eb','แบตปล่อยไฟวันนี้','MWh'],['pk','กำลังผลิตสูงสุดวันนี้','MW'],['co2','ลดคาร์บอนวันนี้','ตัน CO₂'],['home','เทียบบ้านที่ใช้ไฟได้ 1 วัน','หลัง']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+/* ---------- energy model ---------- */
+const CAP=100,PMAX=25,EFF=.95,STEP=1/60,NS=24*60+1,WIND=18,FC=[[-14,-11],[-14,11]];
+const CL=[0,1,2,3,4,5,6,7].map(i=>({z:-34+i*9.5+Math.sin(i*2.3)*4,r:7+(i%3)*2.6,o:i*41}));
+const cloudX=(c,t)=>((t*WIND+c.o)%140+140)%140-75;
+let wx=0;
+function blockF(b,t){if(wx===0)return 1;if(wx===2)return .2+.06*Math.sin(t*2.1)+.04*Math.sin(t*7.3);
+ let cov=0;for(const c of CL){const dx=cloudX(c,t)-FC[b][0],dz=c.z-FC[b][1];cov+=Math.exp(-(dx*dx+dz*dz)/(c.r*c.r*1.4))}return 1-.75*Math.min(1,cov)}
+const sunA=h=>Math.PI*(h-6)/12;
+function pvClear(h){if(h<=6||h>=18)return 0;const e=Math.sin(sunA(h));return Math.min(1,1.25*Math.pow(e,.6))}
+let curve=null,curveKey='';
+function build(day){
+ const a=new Float32Array(NS*8);let soc=.15,epv=0,eex=0,eb=0,pk=0;
+ for(let i=0;i<NS;i++){const h=i*STEP,t=day*24+h,c=pvClear(h),pa=25*c*blockF(0,t),pb=25*c*blockF(1,t),pv=pa+pb;
+  let bat=0;
+  if(h>=17.5&&h<22)bat=Math.max(0,Math.min(PMAX,(soc-.1)*CAP*EFF/STEP));
+  else if(pv>.5&&h>=8.5&&h<16){const want=Math.max(pv-40,0)+.18*pv;bat=-Math.max(0,Math.min(PMAX,want,(.95-soc)*CAP/EFF/STEP));}
+  const grid=pv+bat-.4;
+  soc+=bat<0?-bat*EFF*STEP/CAP:-bat/EFF*STEP/CAP;
+  epv+=pv*STEP;if(grid>0)eex+=grid*STEP;if(bat>0)eb+=bat*STEP;pk=Math.max(pk,pv);
+  a.set([pa,pb,bat,grid,soc,epv,eex,eb],i*8);}
+ return {a,pk}}
+function stateAt(h){const f=h/STEP,i=Math.min(NS-2,Math.floor(f)),u=f-i,A=curve.a,o=[];for(let k=0;k<8;k++)o.push(A[i*8+k]+(A[(i+1)*8+k]-A[i*8+k])*u);return o}
+
+/* ---------- chart ---------- */
+const cv=$('chart'),cx=cv.getContext('2d');
+function drawChart(h){const dpr=Math.min(devicePixelRatio,2),w=cv.clientWidth,H=cv.clientHeight;if(!w)return;
+ if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(H*dpr);}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,H);
+ const L=34,R=36,T=10,Bm=24,pw=w-L-R,ph=H-T-Bm,ymin=-30,ymax=55;
+ const X=x=>L+x/24*pw,Y=v=>T+(ymax-v)/(ymax-ymin)*ph,YS=s=>T+(1-s)*ph;
+ cx.font='12px "IBM Plex Sans Thai",sans-serif';cx.fillStyle='#9aa8b5';cx.strokeStyle='#28313c';cx.lineWidth=1;
+ for(const v of [-25,0,25,50]){cx.beginPath();cx.moveTo(L,Y(v));cx.lineTo(L+pw,Y(v));cx.stroke();cx.fillText(v,4,Y(v)+4)}
+ for(let x=0;x<=24;x+=3){cx.fillText(String(x).padStart(2,'0'),X(x)-7,H-6)}
+ cx.fillText('MW',4,T+4);cx.textAlign='right';cx.fillText('100%',w-2,YS(1)+10);cx.fillText('0%',w-2,YS(0)-2);cx.textAlign='left';
+ const A=curve.a,S=4;
+ const path=(k,yf,fill,col,from=0,to=NS-1)=>{cx.beginPath();cx.moveTo(X(from*STEP),Y(0));for(let i=from;i<=to;i+=S){cx.lineTo(X(i*STEP),yf(i))}cx.lineTo(X(to*STEP),Y(0));cx.closePath();cx.fillStyle=col;cx.fill()};
+ path(0,i=>Y(A[i*8]+A[i*8+1]),0,'rgba(255,210,63,.28)');
+ path(0,i=>Y(Math.max(0,A[i*8+2])),0,'rgba(63,224,138,.55)');
+ path(0,i=>Y(Math.min(0,A[i*8+2])),0,'rgba(63,182,255,.5)');
+ const line=(f,col,wd,dash=[])=>{cx.beginPath();for(let i=0;i<NS;i+=S){const p=[X(i*STEP),f(i)];i?cx.lineTo(...p):cx.moveTo(...p)}cx.strokeStyle=col;cx.lineWidth=wd;cx.setLineDash(dash);cx.stroke();cx.setLineDash([])};
+ line(i=>Y(A[i*8]+A[i*8+1]),'#ffd23f',2);line(i=>Y(A[i*8+3]),'#ffffff',1.6);line(i=>YS(A[i*8+4]),'#b48cff',1.6,[5,4]);
+ const x=X(h);cx.strokeStyle='#ffd23f';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,T);cx.lineTo(x,T+ph);cx.stroke();}
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1022);scene.fog=new THREE.Fog(0x0a1022,80,200);
+const camera=new THREE.PerspectiveCamera(42,1,.1,400);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=3;controls.maxDistance=140;
+const hemi=new THREE.HemisphereLight(0xdfeaf5,0x2a2a1e,.5);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-42,right:42,top:34,bottom:-34,near:1,far:220});sun.target.position.set(2,0,0);scene.add(sun,sun.target);
+const moon=new THREE.DirectionalLight(0x8fa8ff,.0);moon.position.set(-30,40,-20);scene.add(moon);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o));
+const mat={ground:M(0x2d3a26,{roughness:1}),gravel:M(0x6b6e6c,{roughness:1}),road:M(0x8a8a84,{roughness:1}),
+ white:M(0xe7ebee,{roughness:.45}),dark:M(0x2b3138,{roughness:.7}),steel:M(0xa9b2ba,{metalness:.7,roughness:.35}),galv:M(0x9aa3a8,{metalness:.6,roughness:.45}),
+ blue:M(0x2563a8,{roughness:.45}),green:M(0x5a6b5a,{roughness:.6}),tray:M(0x3a4048,{roughness:.8}),insul:M(0x8a5a3a,{roughness:.4}),
+ win:M(0x1a2430,{emissive:0xffd890,emissiveIntensity:0}),
+ fence:new THREE.MeshStandardMaterial({color:0x9aa3a8,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})};
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=20){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+
+/* ground */
+const gr=add(new THREE.PlaneGeometry(400,400),mat.ground,10,0,0);gr.rotation.x=-Math.PI/2;gr.castShadow=false;
+const pad=(w,d,m,x,z)=>{const o=B(w,.04,d,m,x,.02,z);o.castShadow=false};
+pad(12,26,mat.gravel,11.5,0);pad(10,14,mat.gravel,25.5,0);pad(4,30,mat.road,-1,0);pad(36,3,mat.road,17,-14.5);
+for(const z of [-11,11])pad(4.5,4,mat.gravel,3,z);
+// fence
+{const fz=[-25,25],fx=[-29,32];for(const z of fz){B(61,2.2,.02,mat.fence,1.5,1.1,z);}for(const x of fx){B(.02,2.2,50,mat.fence,x,1.1,0);}
+ for(let x=-29;x<=32;x+=5)for(const z of fz)Cy(.05,.05,2.3,mat.galv,'y',x,1.15,z,scene,6);
+ for(let z=-25;z<=25;z+=5)for(const x of fx)Cy(.05,.05,2.3,mat.galv,'y',x,1.15,z,scene,6);}
+
+/* solar field */
+const pc=document.createElement('canvas');pc.width=64;pc.height=512;{const g=pc.getContext('2d');g.fillStyle='#0d1f3d';g.fillRect(0,0,64,512);
+ g.strokeStyle='#3a5a8a';g.lineWidth=1;for(let y=0;y<=512;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(64,y);g.stroke()}for(let x=0;x<=64;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke()}
+ g.strokeStyle='#c8d2dc';g.lineWidth=2;for(let y=0;y<=512;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(64,y);g.stroke()}g.strokeRect(1,1,62,510);}
+const pTex=new THREE.CanvasTexture(pc);pTex.encoding=THREE.sRGBEncoding;pTex.anisotropy=4;
+const panelM=[mat.white,mat.white,new THREE.MeshStandardMaterial({map:pTex,metalness:.35,roughness:.22}),mat.white,mat.white,mat.white];
+const trackers=[];const pileG=new THREE.BoxGeometry(.14,1.4,.14);let piles=[];
+for(const zc of [-11,11])for(let r=0;r<8;r++){const x=-25+r*2.9,g=new THREE.Group();g.position.set(x,1.45,zc);scene.add(g);
+ const pnl=new THREE.Mesh(new THREE.BoxGeometry(2.3,.05,19),panelM);pnl.position.y=.12;pnl.castShadow=true;pnl.receiveShadow=true;g.add(pnl);
+ Cy(.07,.07,19.2,mat.steel,'z',0,0,0,g,10);
+ for(let z=-8.5;z<=8.6;z+=3.4)piles.push([x,.7,zc+z]);
+ B(.35,.3,.3,mat.dark,x,1.25,zc);trackers.push(g);}
+{const im=new THREE.InstancedMesh(pileG,mat.galv,piles.length),d=new THREE.Object3D();piles.forEach((p,i)=>{d.position.set(...p);d.updateMatrix();im.setMatrixAt(i,d.matrix)});im.castShadow=true;scene.add(im);}
+// combiner boxes
+for(const zc of [-11,11])for(let r=0;r<8;r++)B(.4,.6,.25,mat.white,-25+r*2.9+.8,.5,zc+.6);
+
+/* inverter stations */
+function inverter(z){B(6,2.6,2.4,mat.white,3,1.3,z);B(6.02,.3,2.42,mat.blue,3,2.45,z);
+ for(let i=0;i<5;i++)B(.7,1.2,.04,mat.dark,1+i*1,1.1,z+1.22);
+ B(2.2,2.0,1.8,mat.green,3.5,1.0,z-2.6+(z>0?5.2:0));for(let i=0;i<6;i++)B(.04,1.6,1.6,mat.green,2.5+i*.4,1.0,z-2.6+(z>0?5.2:0));
+ for(let i=0;i<3;i++)Cy(.07,.04,.6,mat.insul,'y',3+(i-1)*.5,2.3,z-2.6+(z>0?5.2:0),scene,8);}
+inverter(-11);inverter(11);
+/* BESS */
+const bess=[];
+for(const x of [9.5,13.5])for(const z of [-7.5,0,7.5]){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ B(2.44,2.6,6.06,mat.white,0,1.3,0,g);B(2.46,.18,6.08,mat.dark,0,.09,0,g);
+ for(const s of [-1,1]){B(1.6,1.0,.5,mat.galv,0,1.6,s*3.28,g);Cy(.32,.32,.06,mat.dark,'z',0,1.6,s*3.54,g,16)}
+ for(let i=0;i<4;i++)B(.04,2.0,1.1,mat.steel,1.23*(x<11?1:-1),1.25,-2.1+i*1.4,g);
+ const bm=M(0x111111,{emissive:0x3fe08a,emissiveIntensity:1});const strip=B(.06,.18,5.6,bm,-1.25*(x<11?1:-1),2.25,0,g);strip.castShadow=false;
+ bess.push({strip,bm});}
+for(const z of [-3.75,3.75]){B(1.6,1.8,1.4,mat.blue,11.5,.9,z);B(1.62,.12,1.42,mat.dark,11.5,1.86,z);}
+/* substation */
+B(3.2,2.6,2.4,mat.green,25.5,1.5,0);for(const s of [-1,1])for(let i=0;i<7;i++)B(.05,2.0,1.6,mat.green,24.2+i*.43,1.3,s*1.9);
+Cy(.35,.35,2.4,mat.green,'x',25.5,3.2,-.8);
+for(let i=0;i<3;i++){Cy(.14,.07,1.6,mat.insul,'y',24.5+i,3.6,.4,scene,10);for(let k=0;k<5;k++)Cy(.2,.2,.05,mat.insul,'y',24.5+i,3.0+k*.25,.4,scene,12);}
+for(const s of [-1,1]){B(.35,9,.35,mat.galv,29,4.5,s*3);}B(.35,.35,6.4,mat.galv,29,8.9,0);
+for(let i=0;i<3;i++){Cy(.12,.12,1.8,mat.galv,'y',27.2,.9,(i-1)*1.6,scene,10);B(.5,.9,.4,mat.dark,27.2,2.25,(i-1)*1.6);}
+const ctrl=new THREE.Group();ctrl.position.set(22.5,0,-5);scene.add(ctrl);B(4,3,3,mat.white,0,1.5,0,ctrl);B(4.2,.2,3.2,mat.dark,0,3.1,0,ctrl);for(let i=0;i<3;i++)B(.8,.7,.04,mat.win,-1.2+i*1.2,1.8,1.52,ctrl);
+/* transmission */
+function tower(x){const w=new THREE.MeshBasicMaterial({color:0x9aa3a8,wireframe:true});const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,1.6,10,4,6,true),w);t.position.set(x,5,0);t.rotation.y=Math.PI/4;scene.add(t);
+ B(.2,.2,5.6,mat.galv,x,8.6,0);B(.2,.2,3.6,mat.galv,x,9.8,0);for(const z of [-2.6,0,2.6])Cy(.08,.08,.6,mat.insul,'y',x,8.25,z,scene,8);}
+const TX=[36,52,68];TX.forEach(tower);
+const cond=[];
+{const pts=[[29,8.9],[36,7.95],[52,7.95],[68,7.95],[90,7.95]];
+ for(const z of [-2.6,0,2.6])for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],P=[];for(let k=0;k<=12;k++){const u=k/12;P.push(V(x1+(x2-x1)*u,y1+(y2-y1)*u-Math.sin(Math.PI*u)*.9,i===0?z*(.3+.7*u)+(1-u)*(z*.85):z))}
+  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),24,.03,5,false),mat.dark,0,0,0).castShadow=false;if(z===0)cond.push(...(i?P.slice(1):P));}}
+
+/* cable trays */
+function tray(pts){for(let i=0;i<pts.length-1;i++){const [x1,z1]=pts[i],[x2,z2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),o=B(.5,.08,L,mat.tray,(x1+x2)/2,.06,(z1+z2)/2);o.rotation.y=Math.atan2(x2-x1,z2-z1);o.castShadow=false}}
+const PATHS=[
+ {p:[[-25,-11],[0,-11]],c:0xffd23f,max:25},{p:[[-25,11],[0,11]],c:0xffd23f,max:25},
+ {p:[[6,-11],[19,-11],[19,-1.5],[23.5,-1.5]],c:0xffd23f,max:25},{p:[[6,11],[19,11],[19,1.5],[23.5,1.5]],c:0xffd23f,max:25},
+ {p:[[15,0],[23.5,0]],c:0x3fe08a,max:25}];
+PATHS.forEach(P=>tray(P.p));tray([[11.5,-7.5],[11.5,7.5]]);
+/* flow particles */
+function mkSeg(pts,y){const segs=[];let L=0;for(let i=0;i<pts.length-1;i++){const a=pts[i].length===3?V(...pts[i]):V(pts[i][0],y,pts[i][1]),b=pts[i+1].length===3?V(...pts[i+1]):V(pts[i+1][0],y,pts[i+1][1]);const l=a.distanceTo(b);segs.push({a,b,l,s0:L});L+=l}return {segs,L,at(s,v){s=((s%L)+L)%L;for(const g of segs)if(s<=g.s0+g.l)return v.copy(g.a).lerp(g.b,(s-g.s0)/g.l);return v.copy(segs[segs.length-1].b)}}}
+PATHS.forEach(P=>P.path=mkSeg(P.p,.35));
+const GRIDP={path:mkSeg(cond.map(v=>[v.x,v.y,v.z]),0),max:50};
+const FL=[...PATHS,GRIDP];FL.forEach(f=>{f.n=Math.max(4,Math.floor(f.path.L/1.3));f.off=0});
+const NPT=FL.reduce((a,f)=>a+f.n,0);
+const pim=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),NPT);pim.frustumCulled=false;scene.add(pim);
+pim.setColorAt(0,new THREE.Color());
+/* sky: sun, moon, stars, clouds */
+const sunDisc=add(new THREE.SphereGeometry(4,20,14),new THREE.MeshBasicMaterial({color:0xfff2c0,fog:false}),0,0,0);sunDisc.castShadow=false;
+const moonDisc=add(new THREE.SphereGeometry(2.4,16,12),new THREE.MeshBasicMaterial({color:0xdfe6ff,fog:false}),0,0,0);moonDisc.castShadow=false;
+const starG=new THREE.BufferGeometry();{const a=[];for(let i=0;i<500;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*1.3;a.push(Math.cos(th)*Math.sin(ph)*180,Math.cos(ph)*180+10,Math.sin(th)*Math.sin(ph)*180)}starG.setAttribute('position',new THREE.Float32BufferAttribute(a,3));}
+const starM=new THREE.PointsMaterial({color:0xffffff,size:1.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false});scene.add(new THREE.Points(starG,starM));
+const cloudM=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.88});
+const clouds=CL.map(c=>{const g=new THREE.Group();scene.add(g);for(let k=0;k<5;k++){const s=add(new THREE.SphereGeometry(c.r*(.45+.12*(k%3)),14,10),cloudM,(k-2)*c.r*.42,Math.sin(k)*.6,Math.cos(k*1.7)*c.r*.25,g);s.scale.y=.38;s.receiveShadow=false}g.position.y=28;return g});
+const overcast=add(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0x8a939b,transparent:true,opacity:.85,side:THREE.DoubleSide}),10,34,0);overcast.rotation.x=Math.PI/2;overcast.castShadow=false;
+
+/* ---------- labels ---------- */
+const LB=[['แผงโซลาร์หมุนตามแดด',[-14,4.2,-11]],['อินเวอร์เตอร์',[3,4.2,-11]],['แบตเตอรี่ BESS',[11.5,4.4,0]],['หม้อแปลงหลัก',[25.5,5.2,0]],['สายส่ง 115 kV',[52,12,0]],['อาคารควบคุม',[22.5,4.3,-5]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}
+ pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;el.style.display=vis?'':'none';if(!vis)return;
+ el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;});}
+
+/* ---------- state ---------- */
+let st={H:8,speed:1,paused:false,lab:true,wx:0};
+const cNight=new THREE.Color(0x0a1022),cDusk=new THREE.Color(0xc9785a),cDay=new THREE.Color(0x86b8e0),cOver=new THREE.Color(0x8e99a3),cWarm=new THREE.Color(0xffb27a),cW=new THREE.Color(0xffffff),tmp=new THREE.Color(),tv=V(0,0,0);
+function ensureCurve(){const day=Math.floor(st.H/24),key=day+':'+wx;if(key!==curveKey){curve=build(day);curveKey=key}}
+let lastS=null;
+function update(dtReal){
+ ensureCurve();const h=((st.H%24)+24)%24,t=st.H;const s=stateAt(h);lastS=s;
+ const a=sunA(h),el=Math.sin(a);
+ // sun
+ const dir=V(Math.cos(a),Math.sin(a),-.22).normalize();
+ sun.position.copy(dir).multiplyScalar(110).add(sun.target.position);
+ const day=clamp((el+.05)/.25,0,1);
+ sun.intensity=(wx===2?.35:1.05)*Math.pow(clamp(el,0,1),.45);sun.color.copy(cWarm).lerp(cW,clamp(el*2.2,0,1));
+ sunDisc.position.copy(dir).multiplyScalar(170);sunDisc.visible=el>-.08&&wx!==2;
+ const md=V(-Math.cos(a),-Math.sin(a),.3).normalize();moonDisc.position.copy(md).multiplyScalar(170);moonDisc.visible=el<.05;moon.intensity=.22*(1-day);moon.position.copy(md).multiplyScalar(80);
+ hemi.intensity=.1+.5*day*(wx===2?.85:1);
+ const tw=clamp(1-Math.abs(el)/.22,0,1);
+ tmp.copy(cNight).lerp(wx===2?cOver:cDay,day);tmp.lerp(cDusk,tw*.55*(wx===2?.3:1));scene.background.copy(tmp);scene.fog.color.copy(tmp);
+ starM.opacity=clamp(-el*4,0,1)*(wx===2?.2:1);
+ mat.win.emissiveIntensity=day<.5?1.2:0;
+ // trackers
+ const raw=a-Math.PI/2,lim=.91;let th=0;if(h>6&&h<18){th=Math.abs(raw)<=lim?raw:Math.sign(raw)*lim*(1-(Math.abs(raw)-lim)/(Math.PI/2-lim));}
+ trackers.forEach(g=>g.rotation.z+=(th-g.rotation.z)*.2);
+ // clouds
+ clouds.forEach((g,i)=>{g.visible=wx===1;g.position.x=cloudX(CL[i],t);g.position.z=CL[i].z});overcast.visible=wx===2;
+ // BESS strips
+ const bat=s[2],soc=s[4];bess.forEach(b=>{b.strip.scale.z=Math.max(.02,soc);b.strip.position.z=-2.8+2.8*soc;b.bm.emissive.setHex(bat>.3?0x3fe08a:bat<-.3?0x3fb6ff:0x9aa8b5)});
+ // flows
+ const pw=[s[0],s[1],s[0]*.98,s[1]*.98,bat,s[3]];let k=0;
+ FL.forEach((f,i)=>{const p=pw[i],fr=clamp(Math.abs(p)/f.max,0,1),dirn=Math.sign(p)||1;f.off+=dtReal*(2.5+5*fr)*dirn;
+  const col=i===4?(p>=0?0x3fe08a:0x3fb6ff):i===5?(p>=0?0xffffff:0xff6a4a):0xffd23f;tmp.setHex(col);
+  const sc=fr<.015?0:.45+.9*fr;
+  for(let j=0;j<f.n;j++){f.path.at(f.off+j*f.path.L/f.n,tv);dm.position.copy(tv);dm.scale.setScalar(i===5?sc*.8:sc);dm.updateMatrix();pim.setMatrixAt(k,dm.matrix);pim.setColorAt(k,tmp);k++}});
+ pim.instanceMatrix.needsUpdate=true;pim.instanceColor.needsUpdate=true;
+}
+const dm=new THREE.Object3D();
+
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวม',[-42,34,48],[4,0,0]],['แผงโซลาร์',[-4,4.5,28],[-15,1.5,8]],['อินเวอร์เตอร์ + แบตเตอรี่',[0,9,22],[10,1,0]],['สถานีไฟฟ้าย่อย',[15,9,16],[26,3,0]],['สายส่ง',[44,14,26],[44,7,0]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.7:a<1.2?1.3:1;
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);
+ [...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}
+ tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>goCam(i)));
+controls.addEventListener('start',()=>{tw=null;[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);resize();
+const cro=new ResizeObserver(()=>{if(curve)drawChart(((st.H%24)+24)%24)});cro.observe(cv);
+
+/* ---------- controls ---------- */
+const SPD=[[.5,'0.5×'],[1,'1×'],[2,'2×'],[4,'4×'],[8,'8×']];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s[1]}</button>`).join(''));
+function setSpeed(v){st.speed=v;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s[0]===v))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s[0])));
+const WX=['แดดจัด','เมฆบางส่วน','ฟ้าครึ้ม'];
+$('wx').insertAdjacentHTML('beforeend',WX.map((s,i)=>`<button class="btn" id="wx${i}" aria-pressed="false">${s}</button>`).join(''));
+function setWx(i){st.wx=wx=i;WX.forEach((s,j)=>$('wx'+j).setAttribute('aria-pressed',j===i))}
+WX.forEach((s,i)=>$('wx'+i).addEventListener('click',()=>setWx(i)));
+const JUMP=[['เช้า 07:00',7],['เที่ยง 12:00',12],['บ่าย 15:00',15],['หัวค่ำ 19:00',19],['กลางคืน 23:00',23]];
+$('jump').insertAdjacentHTML('beforeend',JUMP.map((j,i)=>`<button class="btn" id="j${i}">${j[0]}</button>`).join(''));
+JUMP.forEach((j,i)=>$('j'+i).addEventListener('click',()=>{st.H=Math.floor(st.H/24)*24+j[1]}));
+function setPaused(v){st.paused=v;$('play').textContent=v?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',v)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+$('slider').addEventListener('input',e=>{st.H=Math.floor(st.H/24)*24+(+e.target.value)});
+function setLab(v){st.lab=v;$('lab').setAttribute('aria-pressed',v)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+
+/* ---------- readouts ---------- */
+const fmt=(v,d=1)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function phaseName(h){return h<5?'กลางคืน':h<6.5?'ใกล้รุ่ง':h<11?'เช้า':h<14?'เที่ยง':h<17?'บ่าย':h<18.7?'เย็น':h<22?'หัวค่ำ':'กลางคืน'}
+function readouts(){const h=((st.H%24)+24)%24,s=lastS;if(!s)return;
+ const hh=Math.floor(h),mm=Math.floor((h-hh)*60);$('clock').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ $('phase').textContent=`วันที่ ${Math.floor(st.H/24)+1} · ${phaseName(h)} · ${WX[wx]}`;
+ const pvp=s[0]+s[1],bat=s[2];
+ $('lPV').textContent=fmt(pvp)+' MW';
+ $('lBat').textContent=Math.abs(bat)<.3?'พัก':(bat>0?'ปล่อย ':'ชาร์จ ')+fmt(Math.abs(bat))+' MW';
+ $('lBatBox').style.setProperty('--c',bat<-.3?'var(--chg)':'var(--bat)');
+ $('lSoc').textContent=Math.round(s[4]*100)+'%';
+ $('lGrid').textContent=(s[3]<0?'ดึงไฟ ':'')+fmt(Math.abs(s[3]))+' MW';
+ if(document.activeElement!==$('slider'))$('slider').value=h.toFixed(2);
+ const f={epv:fmt(s[5],0),eex:fmt(s[6],0),eb:fmt(s[7],0),pk:fmt(curve.pk,1),co2:fmt(s[6]*.45,0),home:Math.round(s[6]*1000/8).toLocaleString()};
+ for(const x in f)$('f_'+x).textContent=f[x];
+ $('chTitle').textContent=`พลังงานตลอดวัน · ${WX[wx]}`;
+ drawChart(h);}
+
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!st.paused)st.H+=dt*st.speed*24/180;
+ update(dt);
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null;}
+ controls.update();renderer.render(scene,camera);placeLabels();
+ if(now-lastR>120){readouts();lastR=now;}
+ requestAnimationFrame(frame);}
+function start(d){
+ st.H=Number.isFinite(+d.H)&&d.H!==undefined?+d.H:8;setSpeed(SPD.some(s=>s[0]===d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setWx([0,1,2].includes(d.wx)?d.wx:0);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);
+ trackers.forEach(g=>g.rotation.z=0);
+ requestAnimationFrame(frame);}
+window.claude?.hot?.snapshot?.(()=>({H:st.H,speed:st.speed,paused:st.paused,lab:st.lab,wx:st.wx,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

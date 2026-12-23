@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เครื่องขึ้นรูปและปิดกล่องนิวเมติก 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของเครื่องขึ้นรูปกล่องกระดาษลูกฟูกแบบ RSC ขนาด 400×300×100 มม. ด้วยระบบนิวเมติก แม็กกาซีนแผ่นกล่องพับแบน หัวดูดสุญญากาศดึงแผ่น กระบอกลมกางกล่อง พับปีกล่าง ติดเทปก้น คอนเวเยอร์ พับปีกบน ติดเทปฝา ปิดกล่องทุกด้าน วาล์วโซลินอยด์ ชุดกรองลม (pneumatic case erector and case sealer simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--pan:#181b1f;--ln:#2c3238;--ink:#eef1f4;--mu:#9aa3ad;--acc:#c8862a;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+#view{position:relative;height:clamp(440px,70vh,740px);background:#d6dde2;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(15,17,19,.84);border:1px solid #3e4650;white-space:nowrap;color:#eef1f4}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#9aa3ad}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(15,17,19,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#0b0b0b;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#222a30;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:760px){.sg .n{writing-mode:vertical-rl;height:9em}}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top wrap"><h1>เครื่องขึ้นรูปและปิดกล่องนิวเมติก</h1><p>แม็กกาซีนแผ่นพับแบน <i>→</i> ดูดดึงแผ่น <i>→</i> กางกล่อง <i>→</i> พับปีกล่าง <i>→</i> วางลง + เทปก้น <i>→</i> คอนเวเยอร์ <i>→</i> พับปีกบน <i>→</i> เทปฝา <i>→</i> กล่องปิดทุกด้าน</p></header>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle"></b><span id="hSub"></span></div>
+    <div class="cnt">กล่องปิดสนิทแล้ว <b id="cBx">0</b> ใบ · แผ่นในแม็กกาซีน <b id="cMg">0</b><br>วาล์วที่เปิด <b id="cVv">–</b></div>
+  </div>
+</section>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามกล่อง 1 ใบ</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">การ์ดนิรภัยโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+<section class="sec wrap">
+  <h2>เส้นทางของกล่อง 1 ใบ</h2>
+  <p class="sub">แผ่นกล่องพับแบน (RSC) ถูกดูดออกจากแม็กกาซีน กางเป็นทรงสี่เหลี่ยม พับปีกล่างและติดเทปก้น แล้วพับปีกบนและติดเทปฝา จนกล่อง 400×300×100 มม. ปิดครบทุกด้าน</p>
+  <div class="trk" id="trk"></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง ไม่ใช่ข้อมูลจากโรงงานจริง เวลาและขนาดในโมเดลย่อให้ดูง่าย</p>
+</section>
+
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">กล่องลูกฟูกแบบฝาชนกลาง (RSC) ปีกบนและล่างยาวครึ่งหนึ่งของความกว้าง ทุกการเคลื่อนที่ขับด้วยกระบอกลมผ่านวาล์วโซลินอยด์ 5/2 ส่วนหัวเทปเป็นแบบกลไกสปริง</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const fmod=(a,b)=>((a%b)+b)%b;
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xd6dde2);scene.fog=new THREE.Fog(0xd6dde2,70,180);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=1.5;controls.maxDistance=120;
+scene.add(new THREE.HemisphereLight(0xf4f6f8,0x4a4e52,.78));
+const sun=new THREE.DirectionalLight(0xfff6e6,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:22,bottom:-22,near:1,far:110});scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const MB=c=>new THREE.MeshBasicMaterial({color:c});
+const mat={floor:M(0x9aa0a4,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),ss:M(0xd4d9dd,{metalness:.7,roughness:.25}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ white:M(0xeceeee,{roughness:.6}),blue:M(0x2a6fb0,{roughness:.5}),green:M(0x2f8a4a,{roughness:.5}),red:M(0xc0392b,{roughness:.5}),orange:M(0xf07a1a,{roughness:.45,metalness:.2}),
+ grate:M(0x5a6068,{metalness:.5,roughness:.5}),conc:M(0xbdb8ac,{roughness:.9}),glass:new THREE.MeshPhysicalMaterial({color:0xdfeef6,transparent:true,opacity:.22,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
+ glow:M(0x401000,{emissive:0xff5a10,emissiveIntensity:1.1}),water:new THREE.MeshStandardMaterial({color:0x4a90c0,transparent:true,opacity:.7,roughness:.1})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function dome(r,m,x,y,z,p){const o=add(new THREE.SphereGeometry(r,24,10,0,Math.PI*2,0,Math.PI/2),m,x,y,z,p);return o}
+function cone(r,h,m,x,y,z,p,down=true){const o=add(new THREE.ConeGeometry(r,h,24),m,x,y,z,p);if(down)o.rotation.x=Math.PI;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const FLOWS=[];const UP=V(0,1,0);
+function pipe(pts,r,m,flow){const P=pts.map(p=>V(...p));for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=b.clone().sub(a),L=d.length();if(L<1e-3)continue;
+  const o=add(new THREE.CylinderGeometry(r,r,L,10,1,true),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=false}
+ for(let i=1;i<P.length-1;i++)add(new THREE.SphereGeometry(r*1.15,10,8),m,P[i].x,P[i].y,P[i].z).castShadow=false;
+ if(flow){const f=Object.assign({pl:PL(pts),s:.9,n:8,sp:.8},flow);FLOWS.push(f);return f}}
+function tex(draw,w=128,h=64){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+let _sd=7;const rnd=()=>(_sd=(_sd*16807)%2147483647)/2147483647;
+const beltTex=tex((g,w,h)=>{g.fillStyle='#2b2d30';g.fillRect(0,0,w,h);g.fillStyle='#3a3d40';for(let x=0;x<w;x+=16)g.fillRect(x,0,3,h)});
+const rollTex=tex((g,w,h)=>{g.fillStyle='#8a9096';g.fillRect(0,0,w,h);g.fillStyle='#5a6066';for(let x=0;x<w;x+=12)g.fillRect(x,0,5,h)});
+const MATS=[];
+function belt(x0,x1,y,z,w,speed,t=beltTex,legs=true,ax='x'){const L=Math.abs(x1-x0),tt=t.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);const c=(x0+x1)/2;
+ const g=new THREE.Group();scene.add(g);if(ax==='x')g.position.set(c,0,z);else{g.position.set(z,0,c);g.rotation.y=-Math.PI/2}
+ B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),0,y-.05,0,g);for(const s of [-1,1])B(L,.24,.07,mat.steel,0,y-.08,s*(w/2+.04),g);
+ if(legs)for(let x=-L/2+.4;x<L/2;x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,s*w/2,g);MATS.push({tt,speed:speed*Math.sign(x1-x0)});return g}
+/* robot */
+function makeRobot(p,o={}){const L1=o.L1||1.9,L2=o.L2||1.9,HS=o.HS||1.4,col=o.col||mat.orange;const base=new THREE.Group();base.position.copy(p);scene.add(base);Cy(.45,.55,.4,mat.dark,'y',0,.2,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.4;base.add(tur);Cy(.38,.42,.5,col,'y',0,.25,0,tur,20);B(.42,.55,.5,col,0,.72,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.4;tur.add(sh);Cy(.24,.24,.56,mat.dark,'z',0,0,0,sh,16);B(L1,.28,.3,col,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.19,.19,.42,mat.dark,'z',0,0,0,el,14);B(L2,.2,.22,col,L2/2,0,0,el);Cy(.15,.15,.5,mat.blue,'x',-.2,0,0,el,12);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.11,.11,.26,mat.dark,'z',0,0,0,wr,12);B(.08,.36,.08,mat.steel,0,-.2,0,wr);
+ const tool=new THREE.Group();tool.position.y=-.4;wr.add(tool);const t=o.tool||'grip';
+ if(t==='grip'){B(.5,.1,.3,mat.dark,0,-.05,0,tool);for(const z of [-.12,.12])B(.06,.2,.06,mat.steel,0,-.18,z,tool)}
+ else if(t==='vac'){B(.7,.06,.5,mat.dark,0,-.05,0,tool);for(const x of [-.28,.28])for(const z of [-.18,.18])Cy(.06,.04,.08,M(0x222),'y',x,-.12,z,tool,10)}
+ else if(t==='spray'){Cy(.1,.15,.2,mat.steel,'y',0,-.1,0,tool,14);Cy(.16,.16,.04,mat.ss,'y',0,-.22,0,tool,18)}
+ else if(t==='torch'){Cy(.05,.03,.3,mat.dark,'y',0,-.15,0,tool,10)}
+ return {base,tur,sh,el,wr,tool,p:p.clone(),L1,L2,HS}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;r.tur.rotation.y=Math.atan2(-dz,dx);const rr=Math.hypot(dx,dz),yv=W.y-r.p.y-r.HS,L1=r.L1,L2=r.L2;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const cyl=(r,pt,prev)=>{const dx=pt.x-r.p.x,dz=pt.z-r.p.z;let a=Math.atan2(-dz,dx);if(prev!==undefined){while(a-prev>Math.PI)a-=2*Math.PI;while(a-prev<-Math.PI)a+=2*Math.PI}return [a,Math.hypot(dx,dz),pt.y]};
+function pathAt(r,keys,u,out){let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;const k0=keys[i],k1=keys[i+1];const f=E((u-k0[0])/Math.max(1e-6,k1[0]-k0[0]));
+ let prev;const c=keys.map(k=>{const v=cyl(r,k[1],prev);prev=v[0];return v});const a=lerp(c[i][0],c[i+1][0],f),rr=lerp(c[i][1],c[i+1][1],f);return out.set(r.p.x+Math.cos(a)*rr,lerp(c[i][2],c[i+1][2],f),r.p.z-Math.sin(a)*rr)}
+const TIP=.62;
+/* particles */
+const NP=2000;const PART=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}),NP);PART.frustumCulled=false;scene.add(PART);PART.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0),ov2=V(0,0,0);
+let _n=0;function P(x,y,z,c,s=1){if(_n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();PART.setMatrixAt(_n,dm.matrix);PART.setColorAt(_n,tc.setHex(c));_n++}
+/* instanced item helper */
+function pool(geo,m,n){const im=new THREE.InstancedMesh(geo,m,n);im.castShadow=true;im.frustumCulled=false;scene.add(im);let k=0;const api={im,begin(){k=0},put(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1,col){if(k>=n)return;dm.position.set(x,y,z);dm.rotation.set(rx,ry,rz);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(col!==undefined){if(!im.instanceColor)im.setColorAt(0,new THREE.Color());im.setColorAt(k,tc.setHex(col))}k++},end(){for(let i=k;i<n;i++)im.setMatrixAt(i,Z0);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}};return api}
+const fl_=add(new THREE.PlaneGeometry(300,300),M(0x7e868c,{roughness:1}),0,0,0);fl_.rotation.x=-Math.PI/2;fl_.castShadow=false;
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ================= MODEL ================= */
+const DEF_T=40,CUTOK=true;
+const HUD_T='เครื่องขึ้นรูปและปิดกล่องนิวเมติก 400×300×100 มม.',HUD_S='กด "ติดตามกล่อง 1 ใบ" เพื่อดูการกางและปิดกล่องทีละจังหวะ',DONE_T='กล่องปิดสนิทออกไปไลน์ถัดไปแล้ว';
+const FOFF=[.9,1.0,1.8];
+B(12,.04,6,mat.floor,1.4,.02,0).castShadow=false;
+const KR=0xc8a070,KR2=0xb89060,TH=.004,TY=.85;
+const CARD=M(KR,{roughness:.95}),CARD2=M(KR2,{roughness:.95}),TAPE=M(0xc89850,{roughness:.35,metalness:.1});
+const AIR=M(0x2a7fd0,{roughness:.6});
+const L=.4,W=.3,H=.1,FLD=.148;
+/* ---------- pneumatic cylinder helper ---------- */
+function pcyl(P0,body,rb,rr,col){const g=new THREE.Group();g.position.copy(P0);scene.add(g);
+ Cy(rb,rb,body,col||M(0xc8ccd0,{metalness:.6,roughness:.3}),'z',0,0,body/2,g,16);Cy(rb*1.15,rb*1.15,.02,mat.dark,'z',0,0,.01,g,16);Cy(rb*1.15,rb*1.15,.02,mat.dark,'z',0,0,body-.01,g,16);
+ const rod=Cy(rr,rr,1,mat.ss,'z',0,0,body+.5,g,10);const tip=B(rr*3.2,rr*3.2,rr*2,mat.dark,0,0,body,g);
+ return {g,body,rod,tip,set(A){g.lookAt(A);const Lx=g.position.distanceTo(A);const rl=Math.max(.002,Lx-body);rod.scale.y=rl;rod.position.z=body+rl/2;tip.position.z=Lx}}}
+const Ee=(t,a,b)=>E(clamp((t-a)/(b-a),0,1));
+/* ---------- layout ---------- */
+const EX=-1.6,YC1=TY+.21,YC0=TY+.056,V0=.5;
+const TBX=EX+1.0,FS=EX+2.2,TTX=FS+1.1,OX1=FS+3.4;
+/* frames */
+for(const x of [EX-.75,EX+.75])for(const z of [-.75,.75])B(.06,1.95,.06,mat.steel,x,.975,z);
+for(const z of [-.75,.75])B(1.56,.06,.06,mat.steel,EX,1.95,z);for(const x of [EX-.75,EX+.75])B(.06,.06,1.56,mat.steel,x,1.95,0);
+for(const x of [FS-.55,FS+.55])for(const z of [-.55,.55])B(.06,1.75,.06,mat.steel,x,.875,z);
+for(const z of [-.55,.55])B(1.16,.06,.06,mat.steel,FS,1.75,z);for(const x of [FS-.55,FS+.55])B(.06,.06,1.16,mat.steel,x,1.75,0);
+for(const x of [EX-.7,EX+.7,FS-.5,FS+.5,OX1-.2])for(const z of [-.2,.2])B(.05,TY-.03,.05,mat.steel,x,(TY-.03)/2,z);
+for(const z of [-.2,.2])B(OX1-EX+.7,.05,.05,mat.steel,(EX-.7+OX1)/2,TY-.06,z);
+/* side belts */
+for(const z of [-.105,.105])belt(EX-.35,OX1,TY-.012,z,.1,V0);
+for(const z of [-.2,.2])B(OX1-(EX+.45),.07,.015,mat.steel,(EX+.45+OX1)/2,TY+.06,z*1.08);
+/* ---------- magazine (blanks on edge, stacked along -z) ---------- */
+const MGN=36,MGZ=-.4,PCH=.0065;
+const mgX=EX-.15;B(.76,.02,.36,mat.steel,mgX,TY,MGZ-.17);for(const x of [-.37,.37])B(.02,.45,.36,mat.steel,mgX+x,TY+.22,MGZ-.17);
+for(const x of [-.39,.39])for(const z of [MGZ-.02,MGZ-.34])B(.03,.03,.03,mat.yellow,mgX+x,TY+.46,z);
+const stack=B(.7,H+2*FLD,1,CARD2,mgX,YC1,MGZ);const pushP=B(.72,.42,.02,mat.dark,mgX,YC1,MGZ);
+const mgCyl=pcyl(V(mgX,TY+.12,MGZ-.8),.25,.02,.008);
+/* ---------- box builder: four panels around vertical axis + 8 flaps + 2 tapes ---------- */
+function mkBox(){const g=new THREE.Group();scene.add(g);g.visible=false;
+ const pans=[0,1,2,3].map(k=>{const len=k%2?W:L,major=!(k%2);const p=new THREE.Group();g.add(p);B(len,H,TH,CARD,0,0,0,p);
+  const fl=[1,-1].map(sg=>{const h=new THREE.Group();h.position.y=sg*(H/2+(major?.004:0));p.add(h);B(len-.004,FLD,TH,major?CARD:CARD2,0,sg*FLD/2,0,h);return h});return {p,len,major,top:fl[0],bot:fl[1]}});
+ const tape=[1,-1].map(sg=>{const t=new THREE.Group();g.add(t);const strip=B(1,.002,.05,TAPE,0,sg*(H/2+.009),0,t);const lf=B(.002,.06,.05,TAPE,L/2+.004,sg*(H/2-.03),0,t);const lb=B(.002,.06,.05,TAPE,-L/2-.004,sg*(H/2-.03),0,t);return {t,strip,lf,lb}});
+ return {g,pans,tape}}
+function setTape(tp,p){tp.t.visible=p>0;tp.strip.scale.x=Math.max(.001,p*L);tp.strip.position.x=L/2-p*L/2;tp.lf.visible=p>0;tp.lb.visible=p>=1}
+function corners(al){const ca=Math.cos(al),sa=Math.sin(al);const A=[-L/2,W/2],Bp=[L/2,W/2],C=[L/2-W*ca,W/2-W*sa],D=[C[0]-L,C[1]];return [A,Bp,C,D]}
+function poseBox(b,s){const P=corners(s.al);for(let k=0;k<4;k++){const a=P[k],c=P[(k+1)%4],pn=b.pans[k];pn.p.position.set((a[0]+c[0])/2,0,(a[1]+c[1])/2);pn.p.rotation.y=Math.atan2(-(c[1]-a[1]),c[0]-a[0]);
+  const tf=pn.major?s.tMaj:s.tMin,bf=pn.major?s.bMaj:s.bMin;pn.top.rotation.x=-tf*Math.PI/2;pn.bot.rotation.x=bf*Math.PI/2}
+ setTape(b.tape[1],s.tb);setTape(b.tape[0],s.tt)}
+const NB=4,boxes=Array.from({length:NB},mkBox);
+/* ---------- timing (per box, local t) ---------- */
+const TC=8,AL0=.03;
+const T_ARR=4+(FS-EX)/V0,T_GO=T_ARR+2.2;
+function state(t){if(t<0)return null;const s={x:EX,y:YC1,z:0,al:AL0,bMin:0,bMaj:0,tMin:0,tMaj:0,tb:0,tt:0};
+ s.z=t<.5?MGZ-W/2:lerp(MGZ-W/2,0,Ee(t,.5,1.2));s.al=lerp(AL0,Math.PI/2,Ee(t,1.2,2.4));s.bMin=Ee(t,2.4,2.9);s.bMaj=Ee(t,2.95,3.4);s.y=lerp(YC1,YC0,Ee(t,3.6,4.0));
+ if(t>=4){if(t<T_ARR)s.x=EX+(t-4)*V0;else if(t<T_GO)s.x=FS;else s.x=FS+(t-T_GO)*V0}
+ s.tb=clamp((s.x+L/2-TBX)/L,0,1);s.tMin=Ee(t,T_ARR+.2,T_ARR+.7);s.tMaj=Ee(t,T_ARR+.75,T_ARR+1.3);s.tt=clamp((s.x+L/2-TTX)/L,0,1);
+ if(s.x>OX1-.25)return null;return s}
+/* ---------- pick + opening cylinders ---------- */
+const pickSlide=B(.05,.5,.05,mat.steel,EX,YC1-.1,1.25);
+const pick=pcyl(V(EX,YC1,1.25),.35,.026,.011);const pCup=new THREE.Group();scene.add(pCup);B(.3,.02,.02,mat.steel,0,0,0,pCup);for(const x of [-.12,.12])for(const y of [-.03,.03])Cy(.018,.014,.02,M(0x2a7fd0),'z',x,y,-.012,pCup,10);
+const openC=pcyl(V(EX-.5,YC1,.85),.3,.022,.009);const oCup=new THREE.Group();scene.add(oCup);Cy(.022,.016,.02,M(0x2a7fd0),'z',0,0,-.012,oCup,10);
+/* ---------- flap folders (approach → fold → retract) ---------- */
+function folder(pv,hinge,inward,down){/* inward: unit vec in xz toward box centre; down: -1 bottom flap, +1 top flap */
+ const c=pcyl(pv,.18,.02,.008);const pad=B(.05,.05,.05,PADM,0,0,0);
+ const fp=u=>{const a=u*Math.PI/2;return V(hinge.x+inward[0]*.09*Math.sin(a),hinge.y+down*.09*Math.cos(a),hinge.z+inward[1]*.09*Math.sin(a))};
+ const R=pv.clone().lerp(fp(0),.55);
+ return {c,pad,go(ap,u,rt){let T;if(rt>0)T=fp(1).lerp(R,rt);else if(u>0)T=fp(u);else T=R.clone().lerp(fp(0),ap);c.set(T);pad.position.copy(T)}}}
+const PADM=M(0x5a6a7a,{metalness:.4});
+const hb=YC1-H/2,ht=YC0+H/2;
+const bF={min:[[1,0],[-1,0]].map(([sx])=>folder(V(EX+sx*(L/2+.35),TY-.18,0),V(EX+sx*L/2,hb,0),[-sx,0],-1)),maj:[1,-1].map(sz=>folder(V(EX,TY-.18,sz*(W/2+.35)),V(EX,hb,sz*W/2),[0,-sz],-1))};
+const tF={min:[1,-1].map(sx=>folder(V(FS+sx*(L/2+.32),ht+.45,0),V(FS+sx*L/2,ht,0),[-sx,0],1)),maj:[1,-1].map(sz=>folder(V(FS,ht+.45,sz*(W/2+.32)),V(FS,ht,sz*W/2),[0,-sz],1))};
+/* stopper + hold rails + tape heads */
+const stopper=B(.03,.08,.08,mat.yellow,FS+L/2+.03,TY,0);const stC=pcyl(V(FS+L/2+.03,TY-.35,0),.12,.014,.006);
+for(const z of [-.08,.08])B(TTX+.6-(FS+.25),.012,.02,mat.ss,(FS+.25+TTX+.6)/2,ht+.012,z);
+const TBH=new THREE.Group();TBH.position.set(TBX,TY-.1,0);scene.add(TBH);B(.5,.16,.08,M(0x3a3f44),0,0,0,TBH);const tbr=Cy(.07,.07,.05,TAPE,'z',-.12,.04,0,TBH,24);Cy(.025,.025,.06,mat.ss,'z',.18,.085,0,TBH,12);
+const TTH=new THREE.Group();TTH.position.set(TTX,ht+.12,0);scene.add(TTH);B(.5,.16,.08,M(0x3a3f44),0,0,0,TTH);const ttr=Cy(.07,.07,.05,TAPE,'z',-.12,-.04,0,TTH,24);Cy(.025,.025,.06,mat.ss,'z',.18,-.085,0,TTH,12);
+for(const z of [-.32,.32])B(.04,ht+.3,.04,mat.steel,TTX,(ht+.3)/2,z);B(.04,.04,.68,mat.steel,TTX,ht+.3,0);B(.03,.18,.03,mat.steel,TTX,ht+.2,0);
+/* ---------- pneumatics panel + PLC ---------- */
+const MFX=EX+1.2,MFZ=-.95;B(.06,1.1,.06,mat.steel,MFX-.6,.55,MFZ);
+Cy(.04,.04,.12,M(0xd8dde2,{transparent:true,opacity:.6}),'y',MFX-.75,1.0,MFZ,scene,14);Cy(.035,.035,.1,M(0x3a3f44),'y',MFX-.65,1.04,MFZ,scene,14);Cy(.025,.025,.02,M(0xffffff),'z',MFX-.65,1.04,MFZ+.04,scene,14);Cy(.04,.04,.12,M(0xd8dde2,{transparent:true,opacity:.6}),'y',MFX-.55,1.0,MFZ,scene,14);
+B(.72,.08,.12,M(0x8a9298,{metalness:.5}),MFX-.02,1.0,MFZ);
+const VNAMES=['Y1 ดึงแผ่น','Y2 สุญญากาศ','Y3 กางกล่อง','Y4 ปีกล่างสั้น','Y5 ปีกล่างยาว','Y6 ลดระดับ','Y7 สต็อปเปอร์','Y8 ปีกบนสั้น','Y9 ปีกบนยาว'];
+const vLed=VNAMES.map((n,i)=>{B(.06,.1,.08,M(0x2a2f34),MFX-.3+i*.07,1.09,MFZ);return B(.02,.02,.01,M(0x501010,{emissive:0x000000}),MFX-.3+i*.07,1.13,MFZ+.045)});
+const hoseTo=[[EX,YC1,1.25],[EX,YC1+.05,1.2],[EX-.5,YC1,.85],[EX+.55,TY-.18,0],[EX,TY-.18,.5],[EX+.05,YC1-.3,1.25],[FS+L/2+.03,TY-.35,0],[FS+.5,ht+.45,0],[FS,ht+.45,.47]];
+hoseTo.forEach((t,i)=>{const x0=MFX-.3+i*.07;pipe([[x0,.98,MFZ],[x0,.04+i*.008,MFZ+.08],[t[0],.04+i*.008,MFZ+.08],[t[0],.04+i*.008,t[2]],t],.007,AIR)});
+const CBX=FS+1.4;B(.5,.8,.3,M(0xd8dde2),CBX,1.3,-.95);const hmi=B(.3,.2,.02,M(0x1a2a3a,{emissive:0x0a3050,emissiveIntensity:.8}),CBX,1.45,-.79);B(.04,.04,.02,M(0x30c040),CBX-.1,1.1,-.79);B(.06,.06,.02,M(0xd03030),CBX+.1,1.1,-.79);
+const tower=[0x30c040,0xe8c020,0xd03030].map((c,i)=>Cy(.035,.035,.06,M(c,{emissive:0x000000}),'y',EX+.75,2.0+i*.065,.75,scene,14));
+for(const z of [-.79,.79])B(1.5,1.1,.01,CM(0xcfe0ea,{transparent:true,opacity:.2}),EX,TY+.5,z);
+for(const z of [-.59,.59])B(1.1,.9,.01,CM(0xcfe0ea,{transparent:true,opacity:.2}),FS,TY+.45,z);
+/* ---------- update ---------- */
+function update(T){
+ const i1=Math.floor(T/TC),tl=T-i1*TC;
+ const used=Math.floor(T/TC)+1;const left=MGN-1-fmod(used,MGN);st.left=left;
+ const dep=Math.max(.001,left*PCH);stack.scale.z=dep;stack.position.z=MGZ-.005-dep/2;pushP.position.z=MGZ-.01-dep;mgCyl.set(V(mgX,TY+.12,MGZ-.02-dep));
+ boxes.forEach(b=>b.g.visible=false);let cur=null;
+ for(let i=i1-2;i<=i1;i++){if(i<0)continue;const t=T-i*TC;const s=state(t);if(!s)continue;const b=boxes[i%NB];b.g.visible=true;b.g.position.set(s.x,s.y,s.z);poseBox(b,s);if(i===i1)cur=s}
+ // pick cylinder: follows front panel AB until released
+ {const t=tl,s=cur||state(t);const py=s?s.y:YC1;pick.g.position.y=py;pickSlide.position.y=py-.12;
+  let tgt;const face=z=>V(EX,py,z+W/2+.012);if(t<.5)tgt=V(EX,py,.95).lerp(face(MGZ-W/2),Ee(t,0,.5));else if(t<4.0)tgt=face(s.z);else tgt=face(0).lerp(V(EX,py,.95),Ee(t,4.0,4.4));
+  pick.set(tgt);pCup.position.copy(tgt)}
+ // opening cylinder pushes panel DA
+ {const t=tl;const s=state(t);const rest=V(EX-.5,YC1,.85).lerp(V(EX-.35,YC1,.15),.45);let tgt;
+  const da=al=>{const P=corners(al);const D=P[3],A=P[0];const mx=(D[0]+A[0])/2,mz=(D[1]+A[1])/2;const dx=A[0]-D[0],dz=A[1]-D[1],n=Math.hypot(dx,dz);return V(EX+mx-dz/n*.012,YC1,(s?s.z:0)+mz+dx/n*.012)};
+  if(t<.9||!s)tgt=rest;else if(t<1.2)tgt=rest.clone().lerp(da(AL0),Ee(t,.9,1.2));else if(t<3.4)tgt=da(s.al);else tgt=da(Math.PI/2).lerp(rest,Ee(t,3.4,3.7));openC.set(tgt);oCup.position.copy(tgt);oCup.lookAt(V(EX,YC1,0))}
+ // bottom folders
+ {const t=tl;bF.min.forEach(f=>f.go(Ee(t,2.2,2.4),Ee(t,2.4,2.9),Ee(t,2.95,3.15)));bF.maj.forEach(f=>f.go(Ee(t,2.7,2.9),Ee(t,2.95,3.4),Ee(t,3.4,3.6)))}
+ // top folders: box currently at station
+ {let ts=-1;for(let i=i1;i>=i1-2;i--){const t=T-i*TC;if(t>=T_ARR-.4&&t<T_GO+.4){ts=t;break}}const a=ts<0?-9:ts-T_ARR;
+  tF.min.forEach(f=>f.go(Ee(a,0,.2),Ee(a,.2,.7),Ee(a,.72,.9)));tF.maj.forEach(f=>f.go(Ee(a,.5,.7),Ee(a,.75,1.3),Ee(a,1.7,2.0)));
+  const sy=a>-.4&&a<2.1?TY+.06:TY-.05;stopper.position.y=sy;stC.set(V(FS+L/2+.03,sy-.04,0));st.a=a}
+ tbr.rotation.z=T*3;ttr.rotation.z=-T*3;
+ // valves
+ const t=tl,a=st.a;const on=[t<1.2,t>.45&&t<4.0,t>.9&&t<3.4,t>2.2&&t<2.95,t>2.7&&t<3.4,t>3.6&&t<4.0,a>-.4&&a<2.1,a>0&&a<.72,a>.5&&a<1.7];
+ vLed.forEach((l,i)=>{l.material.color.setHex(on[i]?0xff3030:0x501010);l.material.emissive.setHex(on[i]?0xc01010:0)});st.on=on;
+ tower[0].material.emissive.setHex(0x20a020);hmi.material.emissiveIntensity=.6+.2*Math.sin(T*2);
+}
+/* ---------- follow ---------- */
+const ST=[['แม็กกาซีนแผ่นพับแบน','#b89060'],['ดูดดึงแผ่น','#2a7fd0'],['กางกล่อง','#c8862a'],['พับปีกล่าง','#5a6a7a'],['วางลง + เทปก้น','#c89850'],['ลำเลียงด้วยสายพานข้าง','#3a3f44'],['พับปีกบน','#5a6a7a'],['เทปฝา + ออก','#c89850']];
+const STW=[.6,1,1.2,1.2,1.4,1.4,1.4,1.4];
+const HS=['แผ่นกล่องที่ทากาวรอยต่อข้างจากโรงงานกล่องแล้ว พับแบนตั้งเรียงในแม็กกาซีน กระบอกลมด้านหลังดันกองมาข้างหน้าเสมอ','กระบอกลมยาวด้านหน้ายื่นหัวดูด 4 จุดไปจับแผ่นหน้าสุด เปิดสุญญากาศ แล้วดึงแผ่นออกมาตำแหน่งขึ้นรูป','หัวดูดยังจับผนังหน้าไว้ กระบอกลมอีกตัวดันผนังข้างจนแผ่นกางเป็นสี่เหลี่ยมมุมฉาก','กระบอกลม 2 ตัวพับปีกล่างด้านสั้นเข้า แล้วอีก 2 ตัวพับปีกล่างด้านยาวทับ ชนกันกลางกล่อง','หัวดูดปล่อยกล่องลงบนสายพานข้าง วิ่งผ่านหัวเทปด้านล่างที่ปิดรอยชนของปีกก้น','สายพานสองข้างจับกล่องเคลื่อนไปสถานีปิดฝา (ตำแหน่งนี้ใส่สินค้าได้ถ้าต่อไลน์บรรจุ)','สต็อปเปอร์ลมยกขึ้นหยุดกล่อง กระบอกลมด้านบนพับปีกสั้นแล้วตามด้วยปีกยาว ราวกดค้างปีกไว้','กล่องวิ่งผ่านหัวเทปด้านบน ปิดรอยชนฝา ได้กล่องที่ปิดครบทุกด้านออกไปไลน์ถัดไป'];
+const STLAB={0:[0],1:[1],2:[2],3:[3],4:[4],5:[5],6:[6,7],7:[8,9]};
+function followStart(T){return {i:Math.ceil((T-.2)/TC)}}
+function followStep(T,f){const t=T-f.i*TC;if(t<0){f.pos=V(mgX,YC1+.35,MGZ-.1);f.stage=0;f.prog=clamp(1+t/TC,0,1);return}
+ const s=state(t);if(!s){f.done=true;return}f.pos=V(s.x,s.y+.2,s.z);
+ let k=1;if(t>=1.2)k=2;if(t>=2.4)k=3;if(t>=3.6)k=4;if(s.x>TBX+L/2+.1)k=5;if(t>=T_ARR)k=6;if(t>=T_GO)k=7;f.stage=k;
+ const sp=[[0,0],[0,1.2],[1.2,2.4],[2.4,3.6],[3.6,4+(TBX+L/2+.1-EX)/V0],[4+(TBX+L/2+.1-EX)/V0,T_ARR],[T_ARR,T_GO],[T_GO,T_GO+(OX1-.25-FS)/V0]][k];f.prog=clamp((t-sp[0])/(sp[1]-sp[0]+1e-6),0,1)}
+const LB=[['แม็กกาซีนแผ่นพับแบน',[mgX,TY+.6,MGZ-.15]],['กระบอกดึงแผ่น + หัวดูด',[EX,YC1+.2,.95]],['กระบอกกางกล่อง',[EX-.5,YC1+.15,.75]],['กระบอกพับปีกล่าง ×4',[EX+.55,TY-.05,.3]],['หัวเทปก้น',[TBX,TY+.05,.25]],['สายพานข้าง',[FS-.6,TY+.15,.2]],['สต็อปเปอร์',[FS+L/2+.05,TY+.2,0]],['กระบอกพับปีกบน ×4',[FS,ht+.65,.3]],['หัวเทปฝา',[TTX,ht+.45,0]],['ชุดกรองลม + วาล์ว 5/2',[MFX,1.3,MFZ]],['ตู้ควบคุม PLC + HMI',[CBX,1.85,-.95]]];
+const LBPHONE=[0,2,3,7,8,9];
+const CAMS=[['ภาพรวมเครื่อง',[.8,2.5,3.5],[.8,.95,0]],['ดึงแผ่น + กางกล่อง',[EX+1.15,1.45,.4],[EX-.1,YC1,-.15]],['พับปีกล่าง (มุมล่าง)',[EX+.95,TY+.02,.55],[EX,TY+.12,0]],['พับปีกบน',[FS-.35,1.4,.95],[FS,TY+.12,0]],['หัวเทปฝา + กล่องปิดสนิท',[TTX+.75,1.3,.9],[TTX+.25,TY+.1,0]],['วาล์วนิวเมติก',[MFX+.25,1.3,-.25],[MFX,1.05,-.95]]];
+const PHONE0=[[.8,3.6,5.2],[.8,.95,0]];
+const FIGS=[['bpm','ความเร็ว','กล่อง/นาที'],['ct','รอบเวลา','วินาที'],['p','แรงดันลมใช้งาน','บาร์'],['air','ลมที่ใช้ต่อกล่อง (ประมาณ)','NL'],['vac','สุญญากาศที่หัวดูด','kPa'],['tp','เทปต่อกล่อง','ม.']];
+function readouts(T){$('cBx').textContent=Math.max(0,Math.floor((T-T_GO-(TTX+L/2-FS)/V0)/TC)+1);$('cMg').textContent=st.left||0;const on=st.on||[];$('cVv').textContent=VNAMES.filter((n,i)=>on[i]).map(n=>n.split(' ')[0]).join(' ')||'–';
+ const f={bpm:(60/TC).toFixed(1),ct:TC.toFixed(1),p:(6+Math.sin(T*.7)*.08).toFixed(2),air:'≈ 23',vac:Math.round(-60-Math.sin(T*3)*2),tp:'1.04'};for(const x in f)$('f_'+x).textContent=f[x]}
+const SPEC=[['กล่องและแผ่นคลี่','#c8862a','กล่อง RSC ยาว 400 × กว้าง 300 × สูง 100 มม. ปีกบนและล่างยาว 150 มม. (ครึ่งหนึ่งของความกว้าง) แผ่นพับแบนกว้าง 700 × สูง 400 มม. ลูกฟูก 3 มม.'],['ระบบลมและวาล์ว','#2a7fd0','ลมอัด 6 บาร์ผ่านชุดกรอง ปรับแรงดัน และหล่อลื่น (FRL) เข้าแผงวาล์วโซลินอยด์ 5/2 จำนวน 9 ตัว (Y1–Y9) ควบคุมด้วย PLC เซนเซอร์ตำแหน่งที่กระบอก และเซนเซอร์ตรวจกล่อง'],['กระบอกลม (สเปกตัวอย่าง)','#5a6a7a','ดึงแผ่น Ø32×600 · ลดระดับ Ø32×160 · กางกล่อง Ø32×250 · ปีกล่างสั้น 2×Ø25×150 · ปีกล่างยาว 2×Ø32×150 · สต็อปเปอร์ Ø20×50 · ปีกบนสั้น 2×Ø25×150 · ปีกบนยาว 2×Ø32×150'],['ลมที่ใช้','#3a8ad8','ประมาณจากปริมาตรกระบอก × 2 จังหวะ × (6+1) บาร์สัมบูรณ์ ได้ราว 23 ลิตรต่อกล่อง หรือราว 170 ลิตร/นาทีที่ 7.5 กล่อง/นาที ไม่รวมตัวสร้างสุญญากาศ ควรเผื่อเพิ่ม 30–40%'],['ลำดับการปิด','#4a5560','ปีกสั้นพับก่อน ปีกยาวพับทับ แล้วติดเทป OPP กว้าง 48 มม. ตามรอยชนกลาง ยาวลงขอบหน้าและหลังข้างละ 60 มม. ทั้งก้นและฝา'],['ความปลอดภัย','#d03030','การ์ดโปร่งใสรอบสถานีกางกล่องและปิดฝา ปุ่มหยุดฉุกเฉินตัดลมด้วยวาล์วระบายลม ไฟสถานะสามสี ตัวเลขทั้งหมดเป็นค่าตัวอย่างสำหรับการออกแบบเบื้องต้น']];
+/* ================= /MODEL ================= */
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+const STWs=typeof STW!=='undefined'?STW:ST.map(()=>1);
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${STWs[i]};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+if(typeof CUTOK==='undefined'||!CUTOK)$('cut').remove();
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?(typeof STLAB!=='undefined'?STLAB[follow.stage]||[]:[]):[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&!LBPHONE.includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+let st={T:DEF_T,speed:1,paused:false,lab:true,cut:true};
+function step(T){MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});_n=0;for(const f of FLOWS){if(f.off)continue;const sp=f.sp/f.pl.L;for(let j=0;j<f.n;j++){f.pl.at((T*sp+j/f.n)%1,tv);P(tv.x,tv.y,tv.z,f.col,f.s)}}
+ update(T);for(let i=_n;i<NP;i++)PART.setMatrixAt(i,Z0);PART.instanceMatrix.needsUpdate=true;PART.instanceColor.needsUpdate=true;
+ if(follow){follow.pos=null;followStep(T,follow);if(follow.pos&&!follow.done){fMark.visible=true;fMark.position.copy(follow.pos);fRing.rotation.z=T*2}else fMark.visible=false}}
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8&&typeof PHONE0!=='undefined'){p=PHONE0[0];t=PHONE0[1];f=1.4}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+const SPD=[.25,.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;if($('cut'))$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+if($('cut'))$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});if(typeof onFollowStop==='function')onFollowStop()}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}follow=followStart(st.T);follow.stage=0;follow.prog=0;tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ step(st.T);const a=camera.aspect<.8?1.5:1;controls.target.copy(follow.pos||V(...CAMS[0][2]));fOff.set(FOFF[0]*a,FOFF[1]*a,FOFF[2]*a);camera.position.copy(controls.target).add(fOff)});
+function hud(){const T=st.T;readouts(T);
+ if(follow){const s=follow.stage;ST.forEach((g,i)=>{const w=follow.done||i<s?100:i===s?clamp(follow.prog??.5,0,1)*100:0;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===s)});
+  $('hTitle').textContent=follow.done?DONE_T:(follow.title||ST[s][0]);$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS[s]}
+ else{$('hTitle').textContent=HUD_T;$('hSub').textContent=HUD_S}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;step(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){hud();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:DEF_T;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

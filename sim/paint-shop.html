@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ไลน์พ่นสีรถยนต์ 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของไลน์พ่นสีรถยนต์ ตัวถังห้อยรางแขวนจุ่มบ่อล้างไขมัน ฟอสเฟต ชุบสีไฟฟ้า ED กันสนิม เตาอบ ED หุ่นยนต์ซีลรอยต่อ บูธพ่นสีรองพื้น สีจริง เคลือบเงา ด้วยหุ่นยนต์หัวพ่นแบบหมุน เตาอบสี อุโมงค์ไฟตรวจ เลือกสีรถได้ ติดตามตัวถังทีละขั้น (automotive paint shop, e-coat, robot painting simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--pan:#171b20;--ln:#29313a;--ink:#edf1f5;--mu:#98a3af;--acc:#4aa8e0;--pk:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+</style>
+<header class="top wrap">
+  <h1>ไลน์พ่นสีรถยนต์</h1>
+  <p>ล้างไขมัน <i>→</i> ฟอสเฟต <i>→</i> ชุบ ED กันสนิม <i>→</i> เตาอบ ED <i>→</i> ซีลรอยต่อ <i>→</i> พ่นสีรองพื้น <i>→</i> พ่นสีจริง <i>→</i> พ่นเคลือบเงา <i>→</i> เตาอบสี <i>→</i> อุโมงค์ไฟตรวจ <i>→</i> ไลน์ประกอบ</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c9d3db;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(14,17,20,.84);border:1px solid #3e4955;white-space:nowrap;color:#edf1f5}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#98a3af}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(14,17,20,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(14,17,20,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">ไลน์พ่นสีรถยนต์</b><span id="hSub">กด "ติดตามตัวถัง" หรือเลือกสีรถคันถัดไป</span></div>
+    <div class="cnt">พ่นสีเสร็จ <b id="cDone">0</b> คัน<br>สีคันถัดไป <b id="cNext">–</b></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#001a2a;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--ln);padding:0;background:var(--c)}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar">
+    <div class="grp" id="cols"><span class="lbl">สีคันถัดไป</span><button class="btn" id="cAuto" aria-pressed="true">สลับอัตโนมัติ</button></div>
+  </div>
+  <div class="bar" style="padding-bottom:14px">
+    <button class="btn f" id="fol" aria-pressed="false">ติดตามตัวถัง</button>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ผนังโปร่ง</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:var(--w) 1 0}
+.sg .t{height:12px;background:#222a32;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:760px){.sg .n{writing-mode:vertical-rl;height:8.5em}}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:center}
+@media(max-width:700px){.lay{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;border-radius:6px;overflow:hidden;border:1px solid var(--ln)}
+.ly{display:flex;justify-content:space-between;align-items:center;padding:0 12px;font-size:14px;color:#111}
+.ly b{font-weight:600}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:top}
+th{color:var(--mu);font-weight:500;font-size:13px}
+td:nth-child(3){text-align:right;white-space:nowrap}
+tr.on td{background:#10222e}
+tr.on td:first-child{box-shadow:inset 3px 0 var(--acc)}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2>เส้นทางของตัวถัง</h2>
+  <p class="sub">ตัวถังเคลื่อนต่อเนื่องไม่หยุด หุ่นยนต์พ่นสีเคลื่อนตามตัวถังที่วิ่งผ่าน</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ชั้นสีบนตัวถัง</h2>
+  <p class="sub">สีรถไม่ใช่ชั้นเดียว แต่ละชั้นมีหน้าที่ต่างกัน ความหนารวมราว 0.1 มม. บางกว่าเส้นผมเล็กน้อย</p>
+  <div class="lay">
+    <div class="stack" id="stack"></div>
+    <div class="scroll"><table><thead><tr><th>ขั้นตอน</th><th>หน้าที่</th><th>สภาวะ</th></tr></thead><tbody id="ptab"></tbody></table></div>
+  </div>
+  <p class="note">ค่าตัวอย่างโดยประมาณ ความเร็วและระยะในโมเดลย่อให้ดูง่าย ของจริงตัวถังใช้เวลาในโรงพ่นสีราว 8–10 ชั่วโมง</p>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const PAL=[['แดง',0xb81d22],['ขาวมุก',0xeeeeea],['น้ำเงิน',0x1f4c9a],['ดำ',0x141618],['เงิน',0xa8adb2]];
+const LAYERS=[['เคลือบเงา (Clear)',40,'#e8f4fa'],['สีจริง (Base)',15,'#b81d22'],['สีรองพื้น (Primer)',30,'#b8bcc0'],['ED กันสนิม',20,'#3a3e44'],['ฟอสเฟต',2,'#8a9a8a'],['เหล็กตัวถัง',60,'#7a8188']];
+$('stack').innerHTML=LAYERS.map(l=>`<div class="ly" style="background:${l[2]};height:${Math.max(26,l[1]*1.6)}px;color:${['#3a3e44','#7a8188','#b81d22'].includes(l[2])?'#fff':'#111'}"><b>${l[0]}</b><span>${l[0]==='เหล็กตัวถัง'?'0.7 มม.':l[1]+' µm'}</span></div>`).join('');
+const PT=[['ล้างไขมัน + ฟอสเฟต','ล้างน้ำมันจากไลน์ปั๊ม แล้วสร้างผลึกฟอสเฟตให้สียึดเกาะ','50 °C'],['ชุบ ED','จุ่มทั้งคันในบ่อสีปล่อยไฟฟ้า สีวิ่งเข้าเกาะทุกซอก รวมถึงด้านในโครง','~250 V'],['เตาอบ ED','อบให้สี ED แข็งตัว','180 °C · 20 นาที'],['ซีลรอยต่อ','หุ่นยนต์ฉีดซีลเลอร์ตามรอยต่อ กันน้ำ กันเสียง','–'],['สีรองพื้น','ปรับผิวให้เรียบ กันรังสี UV ทำลาย ED','30 µm'],['สีจริง + เคลือบเงา','ให้สีและความเงา กันรอยขีดข่วน','15 + 40 µm'],['เตาอบสี','อบสีจริงและเคลือบเงาพร้อมกัน','140 °C · 25 นาที'],['อุโมงค์ไฟตรวจ','แสงจ้าช่วยให้เห็นฝุ่น รอยไหล รอยส้ม','–']];
+$('ptab').innerHTML=PT.map((p,i)=>`<tr id="pt${i}"><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td></tr>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.physicallyCorrectLights=false;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9d3db);scene.fog=new THREE.Fog(0xc9d3db,80,170);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=2;controls.maxDistance=110;
+scene.add(new THREE.HemisphereLight(0xf4f6f8,0x4a4e52,.8));
+const sun=new THREE.DirectionalLight(0xfff6e6,.85);sun.position.set(-10,40,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:20,bottom:-20,near:1,far:100});sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const mat={floor:M(0x9aa0a4,{roughness:.95}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),dark:M(0x2a2e33,{roughness:.7}),yellow:M(0xf2b600,{roughness:.5}),
+ robot:M(0xeef0f2,{roughness:.6}),blue:M(0x2a6fb0,{roughness:.5}),grate:M(0x5a6068,{metalness:.5,roughness:.5}),wall:M(0xdfe3e6,{roughness:.7})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=24){const o=add(new THREE.CylinderGeometry(r1,r2,h,s),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+const fl=add(new THREE.PlaneGeometry(300,300),M(0x7e868c,{roughness:1}),0,0,0);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+B(92,.04,14,mat.floor,0,.02,0).castShadow=false;
+/* ---------- layout ---------- */
+const XL=-44,XE=46,HY=4.3,Y0=.55,RAILY=6.9,v=.9,DT=7.2;
+const TANKS=[{c:-35,L:6,col:0x8ac8e8,n:'ล้างไขมัน'},{c:-27.5,L:6,col:0x9ab0a0,n:'ฟอสเฟต'},{c:-19,L:8,col:0x30343a,n:'ชุบ ED'}];
+const OV1=[-12.5,-4.5],XT=[-3,0],XSEAL=3.5,BOOTH=[{c:9,n:'สีรองพื้น'},{c:15.5,n:'สีจริง'},{c:22,n:'เคลือบเงา'}],OV2=[26.5,35],XINSP=[37.5,41];
+function yOf(x){let y=HY;for(const t of TANKS){const a=t.c-t.L/2,b=t.c+t.L/2;if(x>a-1.8&&x<b+1.8){if(x<a+.6)y=lerp(HY,Y0+.15,E((x-(a-1.8))/2.4));else if(x<b-.6)y=Y0+.15;else y=lerp(Y0+.15,HY,E((x-(b-.6))/2.4))}}
+ if(x>=XT[0])y=x>=XT[1]?Y0:lerp(HY,Y0,E((x-XT[0])/(XT[1]-XT[0])));return y}
+/* ---------- body geometry (from BIW) ---------- */
+function shp(pts,holes=[]){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));holes.forEach(h=>s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1])))));return s}
+const sideOut=[[-2.2,.25],[2.2,.25],[2.2,.78],[1.35,.84],[.72,.88],[.12,1.4],[-1.15,1.42],[-1.85,1.02],[-2.2,.98]];
+const sideGeo=new THREE.ExtrudeGeometry(shp(sideOut,[[[-.02,.32],[.66,.32],[.66,.86],[.12,1.33],[-.02,1.33]],[[-1.02,.32],[-.12,.32],[-.12,1.33],[-1.02,1.33],[-1.3,1.0],[-1.3,.6]],[[-1.42,.98],[-1.33,.98],[-1.33,1.24],[-1.64,1.02]]]),{depth:.05,bevelEnabled:false});
+const doorFGeo=new THREE.ExtrudeGeometry(shp([[0,.33],[.65,.33],[.65,.85],[.13,1.32],[0,1.32]],[[[.05,.9],[.58,.9],[.14,1.27],[.05,1.27]]]),{depth:.06,bevelEnabled:false});
+const doorRGeo=new THREE.ExtrudeGeometry(shp([[-1.01,.33],[-.13,.33],[-.13,1.32],[-1.01,1.32],[-1.29,1.0],[-1.29,.61]],[[[-.97,.9],[-.18,.9],[-.18,1.27],[-.97,1.27],[-1.18,1.02]]]),{depth:.06,bevelEnabled:false});
+const SIDEZ=.86;
+function makeBody(){const g=new THREE.Group();scene.add(g);const m=new THREE.MeshPhysicalMaterial({color:0xaab2b9,metalness:.55,roughness:.4,clearcoat:.001,clearcoatRoughness:.08,side:THREE.DoubleSide});
+ const m2=new THREE.MeshPhysicalMaterial({color:0x9ca4ac,metalness:.55,roughness:.45,side:THREE.DoubleSide});
+ B(4.3,.06,1.62,m2,0,.29,0,g);for(const s of [-1,1]){B(4.2,.14,.12,m2,0,.2,s*.55,g);B(.35,.45,.35,m2,1.65,.55,s*.6,g)}B(.06,.55,1.6,m2,.8,.58,0,g);B(.06,.6,1.6,m,-2.17,.62,0,g);B(.06,.32,1.5,m,2.17,.45,0,g);
+ add(sideGeo,m,0,0,-SIDEZ-.05,g);add(sideGeo,m,0,0,SIDEZ,g);B(1.32,.05,1.66,m,-.52,1.42,0,g);
+ for(const s of [-1,1]){add(doorFGeo,m,0,0,s>0?SIDEZ+.06:-SIDEZ-.08,g);add(doorRGeo,m,0,0,s>0?SIDEZ+.06:-SIDEZ-.08,g)}
+ const hd=B(1.35,.04,1.6,m,1.55,.86,0,g);hd.rotation.z=-.06;B(.6,.04,1.55,m,-1.95,.99,0,g);
+ const sm=new THREE.MeshStandardMaterial({color:0xf2f2ea,roughness:.8});const seal=[];for(const s of [-1,1]){seal.push(B(4.1,.03,.03,sm,0,.3,s*(SIDEZ+.08),g));seal.push(B(1.3,.03,.03,sm,-.52,1.46,s*.82,g))}
+ g.userData={m,m2,seal};g.visible=false;return g}
+const NB=16;const bodies=[];for(let i=0;i<NB;i++)bodies.push(makeBody());
+function makeHanger(){const g=new THREE.Group();scene.add(g);B(.3,.3,.3,mat.blue,0,RAILY-.25,0,g);B(.12,.12,2.6,mat.dark,0,RAILY-.4,0,g);const arms=[];for(const s of [-1,1]){const a=B(.1,1,.1,mat.dark,0,0,s*1.25,g);arms.push(a);B(.1,.1,.6,mat.dark,0,0,s*1.0,g)}
+ g.userData.arms=arms;g.visible=false;return g}
+const hangers=[];for(let i=0;i<NB;i++)hangers.push(makeHanger());
+function makeSkid(){const g=new THREE.Group();scene.add(g);for(const s of [-1,1])B(4,.12,.14,mat.dark,0,-.06,s*.5,g);for(const x of [-1.5,0,1.5])B(.14,.1,1.14,mat.dark,x,-.05,0,g);g.visible=false;return g}
+const skids=[];for(let i=0;i<NB;i++)skids.push(makeSkid());
+/* ---------- equipment ---------- */
+// overhead rail
+B(XT[1]-XL+2,.25,.25,mat.steel,(XL+XT[1])/2,RAILY,0);for(let x=XL;x<=XT[1]+1;x+=5){B(.25,RAILY,.25,mat.steel,x,RAILY/2,-2.2);B(.25,.25,2.2,mat.steel,x,RAILY,-1.1)}
+// tanks
+const tankLiq=[];TANKS.forEach((t,i)=>{const h=2.6;B(t.L,.15,3.2,mat.wall,t.c,.07,0);B(t.L,h,.12,mat.wall,t.c,h/2,-1.6);B(t.L,h,.12,CM(0xdfe3e6),t.c,h/2,1.6);for(const e of [-1,1])B(.12,h,3.2,mat.wall,t.c+e*t.L/2,h/2,0);
+ const lq=B(t.L-.2,.04,3,new THREE.MeshStandardMaterial({color:t.col,transparent:true,opacity:i===2?.82:.6,roughness:.15,metalness:.2,depthWrite:false}),t.c,2.3,0);lq.castShadow=false;tankLiq.push(lq);
+ const sub=B(t.L-.25,2.05,2.95,new THREE.MeshStandardMaterial({color:t.col,transparent:true,opacity:i===2?.35:.18,depthWrite:false}),t.c,1.25,0);sub.castShadow=false;
+ B(t.L+.4,.15,.5,mat.yellow,t.c,h+.07,-1.85);if(i===2){for(let k=0;k<5;k++)B(.1,1.8,.06,M(0x3a3a3a,{emissive:0x0a2a6a}),t.c-3+k*1.5,1.3,-1.5)}
+ Cy(.4,.4,1.4,mat.blue,'y',t.c+t.L/2-.8,.7,-2.4,scene,16)});
+// ED oven
+function oven(x0,x1,name){const L=x1-x0,c=(x0+x1)/2,yb=name==='ED'?2.3:0,h=name==='ED'?4.2:2.8;const g=new THREE.Group();scene.add(g);
+ B(L,h,.15,CM(0xc9ced3),c,yb+h/2,1.9,g);B(L,h,.15,M(0xc9ced3),c,yb+h/2,-1.9,g);B(L,.2,3.95,M(0xb8bec4),c,yb+h,0,g);if(yb>0)B(L,.2,3.95,M(0xb8bec4),c,yb,0,g);
+ for(let x=x0+.6;x<x1;x+=1.6){B(.12,h-.4,.06,M(0x3a1a0a,{emissive:0xff4a10,emissiveIntensity:.8}),x,yb+h/2,-1.8,g);B(.12,h-.4,.06,M(0x3a1a0a,{emissive:0xff4a10,emissiveIntensity:.8}),x,yb+h/2,1.8,g)}
+ for(const e of [x0,x1])for(const s of [-1,1])B(.2,h,.6,M(0x8a9298),e,yb+h/2,s*1.65,g);
+ B(2,1.4,1.6,mat.wall,c,yb+h+.7,-1.2,g);Cy(.35,.35,2.4,mat.steel,'y',c+1.6,yb+h+1.2,-1.2,g,14);
+ if(yb>0)for(const e of [x0+.5,x1-.5])for(const s of [-1,1])B(.25,yb,.25,mat.steel,e,yb/2,s*1.9,g);return g}
+oven(OV1[0],OV1[1],'ED');oven(OV2[0],OV2[1],'TC');
+// skid conveyor
+B(XE-XT[1]+2,.06,.12,mat.steel,(XT[1]+XE)/2,.03,.5);B(XE-XT[1]+2,.06,.12,mat.steel,(XT[1]+XE)/2,.03,-.5);for(let x=XT[1];x<XE;x+=1.2)for(const s of [-1,1])Cy(.07,.07,.25,mat.dark,'z',x,.15,s*.5,scene,10);
+// booths
+BOOTH.forEach(b=>{const L=5.6;for(const s of [-1,1])B(L,3.6,.08,s>0?CM(0xe8eef2,{transparent:true,opacity:.35}):M(0xe0e4e8),b.c,1.8,s*3.3);B(L,.12,6.7,CM(0xf4f6f8,{emissive:0xb0b4b8,emissiveIntensity:.4}),b.c,3.65,0);for(const s of [-1,1])B(L,.1,.4,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.8}),b.c,3.55,s*2.9);
+ B(L,.06,6.4,mat.grate,b.c,.05,0);for(const e of [-1,1])for(const s of [-1,1])B(.15,3.6,.3,M(0x8a9298),b.c+e*L/2,1.8,s*3.3);});
+// sealer cell + inspection tunnel
+B(4,.06,5,mat.grate,XSEAL,.05,0);
+const lightBars=[];for(let x=XINSP[0];x<=XINSP[1];x+=.5){const g=new THREE.Group();g.position.x=x;scene.add(g);for(const [y,z,w,h] of [[3.1,0,.15,4.8],[1.6,-2.3,.15,3]])B(.12,.12,h===4.8?4.8:.12,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.9}),0,y,0,g);
+ B(.12,3,.12,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.9}),0,1.6,-2.4,g);lightBars.push(g)}
+for(const e of [XINSP[0]-.3,XINSP[1]+.3])for(const s of [-1,1])B(.25,3.3,.25,mat.dark,e,1.65,s*2.5);B(XINSP[1]-XINSP[0]+.6,.2,5.2,mat.dark,(XINSP[0]+XINSP[1])/2,3.3,0);
+/* ---------- robots ---------- */
+const L1=1.9,L2=1.9,HS=1.4;
+function makeRobot(p,kind){const base=new THREE.Group();base.position.copy(p);scene.add(base);const rm=mat.robot;Cy(.45,.55,.4,mat.dark,'y',0,.2,0,base,22);
+ const tur=new THREE.Group();tur.position.y=.4;base.add(tur);Cy(.38,.42,.5,rm,'y',0,.25,0,tur,20);B(.42,.55,.5,rm,0,.72,0,tur);
+ const sh=new THREE.Group();sh.position.y=HS-.4;tur.add(sh);Cy(.24,.24,.56,M(0xb8bec4),'z',0,0,0,sh,16);B(L1,.28,.3,rm,L1/2,0,0,sh);
+ const el=new THREE.Group();el.position.x=L1;sh.add(el);Cy(.19,.19,.42,M(0xb8bec4),'z',0,0,0,el,14);B(L2,.2,.22,rm,L2/2,0,0,el);
+ const wr=new THREE.Group();wr.position.x=L2;el.add(wr);Cy(.11,.11,.26,M(0xb8bec4),'z',0,0,0,wr,12);B(.1,.3,.1,rm,0,-.18,0,wr);
+ if(kind==='p'){Cy(.11,.16,.2,mat.steel,'y',0,-.42,0,wr,16);Cy(.18,.18,.05,M(0x9aa2aa,{metalness:.8,roughness:.2}),'y',0,-.54,0,wr,20)}else{Cy(.06,.02,.25,M(0x333),'y',0,-.45,0,wr,10)}
+ return {base,tur,sh,el,wr,p:p.clone(),kind}}
+function solveIK(r,W){const dx=W.x-r.p.x,dz=W.z-r.p.z;const psi=Math.atan2(-dz,dx);r.tur.rotation.y=psi;const rr=Math.hypot(dx,dz),yv=W.y-HS;
+ let d=Math.hypot(rr,yv);d=clamp(d,.3,L1+L2-.01);const a=Math.atan2(yv,rr),b=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const t1=a+b;
+ const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);const phi=Math.atan2(yv-ey,rr-ex);r.sh.rotation.z=t1;r.el.rotation.z=phi-t1;r.wr.rotation.z=-phi}
+const PR=[];
+BOOTH.forEach((b,bi)=>{for(const [dx,s,role] of [[-1.5,1,'side'],[1.5,1,'top'],[-1.5,-1,'top'],[1.5,-1,'side']]){const r=makeRobot(V(b.c+dx,0,s*2.45),'p');r.booth=bi;r.s=s;r.role=role;r.home=V(b.c+dx,2.9,s*1.6);r.cur=r.home.clone();PR.push(r)}});
+for(const s of [-1,1]){const r=makeRobot(V(XSEAL,0,s*2.35),'s');r.booth=-1;r.s=s;r.role='seal';r.home=V(XSEAL,2.8,s*1.4);r.cur=r.home.clone();PR.push(r)}
+/* ---------- particles ---------- */
+const NP=1600;const parts=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,5,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,depthWrite:false}),NP);parts.frustumCulled=false;scene.add(parts);parts.setColorAt(0,new THREE.Color());
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0),ov=V(0,0,0);
+/* ---------- colors ---------- */
+const colorOf={};let selCol=-1;
+function bodyColor(k){if(colorOf[k]===undefined)colorOf[k]=selCol<0?k%PAL.length:selCol;return colorOf[k]}
+const C_RAW=new THREE.Color(0xaab2b9),C_PHOS=new THREE.Color(0x8a948e),C_ED=new THREE.Color(0x3a3e44),C_PRI=new THREE.Color(0xb8bcc0);
+const xOf=(k,T)=>XL+v*(T-k*DT);
+function paintState(k,x,m){const c=new THREE.Color();let rough=.42,met=.5,cc=0;
+ const ta=TANKS[0].c,tb=TANKS[1].c+TANKS[1].L/2,te=TANKS[2].c+TANKS[2].L/2-.6;
+ if(x<tb-.6)c.copy(C_RAW).lerp(C_PHOS,clamp((x-(ta-1))/(tb-ta),0,1)*.6);else if(x<TANKS[2].c-TANKS[2].L/2+.6)c.copy(C_RAW).lerp(C_PHOS,.6);
+ else{const f=clamp((x-(TANKS[2].c-TANKS[2].L/2+.6))/(TANKS[2].L-1.2),0,1);c.copy(C_RAW).lerp(C_PHOS,.6).lerp(C_ED,f);rough=lerp(.42,.75,f);met=lerp(.5,.1,f)}
+ const pb=(i)=>clamp((x-(BOOTH[i].c-2.4))/4.8,0,1);
+ if(x>BOOTH[0].c-2.4){c.copy(C_ED).lerp(C_PRI,pb(0));rough=.8;met=.05}
+ if(x>BOOTH[1].c-2.4){const ci=bodyColor(k);c.copy(C_PRI).lerp(new THREE.Color(PAL[ci][1]),pb(1));rough=.55;met=ci===4||ci===1?.45:.2}
+ if(x>BOOTH[2].c-2.4){const f=pb(2);rough=lerp(.55,.12,f);cc=f}
+ m.color.copy(c);m.roughness=rough;m.metalness=met;m.clearcoat=Math.max(.001,cc)}
+/* ---------- labels ---------- */
+const LB=[['โหลดขึ้นรางแขวน',[XL+2,7.6,0]],...TANKS.map(t=>[t.n,[t.c,3.4,0]]),['เตาอบ ED',[(OV1[0]+OV1[1])/2,7.4,0]],['ซีลรอยต่อ',[XSEAL,3.2,0]],...BOOTH.map(b=>[`บูธ${b.n}`,[b.c,4.4,0]]),['เตาอบสี',[(OV2[0]+OV2[1])/2,4.2,0]],['อุโมงค์ไฟตรวจ',[(XINSP[0]+XINSP[1])/2,4,0]],['ไปไลน์ประกอบ',[XE-1,2.2,0]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const ST=[['โหลดขึ้นราง','#98a3af',XL,TANKS[0].c-4.8],['ล้างไขมัน','#8ac8e8',TANKS[0].c-4.8,TANKS[1].c-4.8],['ฟอสเฟต','#9ab0a0',TANKS[1].c-4.8,TANKS[2].c-5.8],['ชุบ ED','#4a5060',TANKS[2].c-5.8,OV1[0]],['เตาอบ ED','#e2543a',OV1[0],OV1[1]],['ซีลรอยต่อ','#e8e8e0',OV1[1],BOOTH[0].c-2.8],['สีรองพื้น','#b8bcc0',BOOTH[0].c-2.8,BOOTH[1].c-2.8],['สีจริง','#b81d22',BOOTH[1].c-2.8,BOOTH[2].c-2.8],['เคลือบเงา','#e8f4fa',BOOTH[2].c-2.8,OV2[0]],['เตาอบสี','#e2543a',OV2[0],OV2[1]],['อุโมงค์ไฟตรวจ','#ffffff',OV2[1],XINSP[1]+1],['ไปไลน์ประกอบ','#4aa8e0',XINSP[1]+1,XE]];
+$('trk').innerHTML=ST.map((s,i)=>`<div class="sg" id="sg${i}" style="--w:${(s[3]-s[2]).toFixed(1)};--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('');
+const stLab={0:[0],1:[1],2:[2],3:[3],4:[4],5:[5],6:[6],7:[7],8:[8],9:[9],10:[10],11:[11]};
+const stPT={1:0,2:0,3:1,4:2,5:3,6:4,7:5,8:5,9:6,10:7};
+const stageOf=x=>{for(let i=ST.length-1;i>=0;i--)if(x>=ST[i][2])return i;return 0};
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?stLab[follow.stage]||[]:[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,3,4,7,9,10].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.045,8,32),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fRing.rotation.x=Math.PI/2;fMark.add(fRing);
+/* ---------- update ---------- */
+let st={T:120,speed:1,paused:false,lab:true,cut:true};
+const bodyX=[];
+function update(T){
+ bodies.forEach(b=>b.visible=false);hangers.forEach(h=>h.visible=false);skids.forEach(s=>s.visible=false);bodyX.length=0;
+ const kMax=Math.floor((T)/DT);let k=0;
+ for(let kk=Math.max(0,kMax-16);kk<=kMax;kk++){const x=xOf(kk,T);if(x<XL||x>XE)continue;const g=bodies[kk%NB];g.visible=true;const y=yOf(x),y2=yOf(x+.3);g.position.set(x,y,0);g.rotation.z=x<XT[1]?Math.atan2(y2-y,.3)*.5:0;
+  paintState(kk,x,g.userData.m);g.userData.m2.color.copy(g.userData.m.color).multiplyScalar(.9);g.userData.m2.roughness=g.userData.m.roughness;
+  g.userData.seal.forEach(s=>s.visible=x>XSEAL+1.5);if(x>XSEAL+1.5){const sc=x>BOOTH[0].c+1?g.userData.m.color:new THREE.Color(0xf2f2ea);g.userData.seal[0].material.color.copy(sc)}
+  bodyX.push({k:kk,x,y});
+  if(x<XT[1]){const h=hangers[kk%NB];h.visible=true;h.position.set(x,0,0);const top=RAILY-.4,bot=y-.05;h.userData.arms.forEach(a=>{a.scale.y=top-bot;a.position.y=(top+bot)/2});h.children[3].position.y=bot;h.children[5].position.y=bot}
+  if(x>XT[0]+2.2){const s=skids[kk%NB];s.visible=true;s.position.set(x,Y0,0)}}
+ // particles
+ let n=0;const P=(x,y,z,c,s=1)=>{if(n>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();parts.setMatrixAt(n,dm.matrix);parts.setColorAt(n,tc.setHex(c));n++};
+ // tanks bubbles & ED field
+ TANKS.forEach((t,i)=>{for(let j=0;j<26;j++){const f=(T*.4+j/26)%1;P(t.c+(hsh(j+i*40)-.5)*(t.L-.6),.3+f*2,(hsh(j*7+i)-.5)*2.6,i===2?0x6aa0ff:0xe8f4ff,i===2?.6:.8)}});
+ // oven heat
+ for(let j=0;j<30;j++){const f=(T*.5+j/30)%1;P(lerp(OV2[0],OV2[1],hsh(j)),.4+f*2.2,(hsh(j*3)-.5)*3.2,0xff8a3a,.5)}
+ for(let j=0;j<24;j++){const f=(T*.5+j/24)%1;P(lerp(OV1[0],OV1[1],hsh(j+9)),2.6+f*3.6,(hsh(j*5)-.5)*3.2,0xff8a3a,.5)}
+ // robots
+ PR.forEach((r,ri)=>{let tgt=null,col=0xffffff,surf=null;const bx=r.booth>=0?BOOTH[r.booth].c:XSEAL;
+  let best=null;for(const b of bodyX){if(b.x<XT[1])continue;const d=Math.abs(b.x-r.p.x);if(d<2.6&&(!best||d<Math.abs(best.x-r.p.x)))best=b}
+  if(best){const lx=clamp(r.p.x-best.x+Math.sin(T*2.2+ri)*.6,-2.0,2.0);
+   if(r.role==='side'){const y=.55+.38*(1+Math.sin(T*1.7+ri));surf=V(best.x+lx,Y0+y,r.s*(SIDEZ+.1));tgt=surf.clone();tgt.z+=r.s*.55}
+   else if(r.role==='top'){const lz=Math.sin(T*1.4+ri)*.55;const yy=lx<-1.2?1.47:lx>.8?.95:lx>.2?1.2:1.47;surf=V(best.x+lx,Y0+yy,lz);tgt=surf.clone();tgt.y+=.55}
+   else{const ph=(T*.25+ri*.5)%1;const lx2=lerp(2,-2,ph);const yy=ri%2?.3:1.42;surf=V(best.x+lx2,Y0+yy,r.s*(yy>1?.82:SIDEZ+.1));tgt=surf.clone();tgt.y+=.55;tgt.z+=r.s*.2}
+   if(r.booth===0)col=0xc8ccd0;else if(r.booth===1)col=PAL[bodyColor(best.k)][1];else if(r.booth===2)col=0xeaf6ff;else col=0xf2f2ea}
+  const goal=tgt||r.home;r.cur.lerp(goal,.18);solveIK(r,V(r.cur.x,r.cur.y+.56,r.cur.z));
+  if(tgt&&surf&&r.cur.distanceTo(tgt)<.5){const tip=V(r.cur.x,r.cur.y,r.cur.z);
+   const cnt=r.role==='seal'?6:34;for(let j=0;j<cnt;j++){const f=(T*2.2+j/cnt)%1,h1=hsh(j+ri*61),h2=hsh(j*3+ri);const sp=r.role==='seal'?.02:.32;
+    P(lerp(tip.x,surf.x,f)+(h1-.5)*sp*f*2,lerp(tip.y,surf.y,f)+(h2-.5)*sp*f*2,lerp(tip.z,surf.z,f)+(hsh(j*7+ri)-.5)*sp*f*2,col,r.role==='seal'?.9:.7+f*.6)}}});
+ for(;n<NP;n++)parts.setMatrixAt(n,Z0);parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true;
+ // follow
+ if(follow){const x=xOf(follow.k,T);if(x<XL){fMark.visible=true;fMark.position.set(XL,HY+1.9,0);follow.stage=0;follow.x=XL}else if(x>XE){follow.done=true;fMark.visible=false}else{fMark.visible=true;fMark.position.set(x,yOf(x)+1.95,0);follow.stage=stageOf(x);follow.x=x}}
+}
+/* ---------- cameras ---------- */
+const CAMS=[['ภาพรวมทั้งไลน์',[-12,30,42],[0,2,0]],['บ่อจุ่ม + ED',[-30,8,13],[-24,2,0]],['เตาอบ ED + วางลงสกิด',[-5,7,13],[-4,3,0]],['ซีล + สีรองพื้น',[7,6,10],[7,1.4,0]],['สีจริง + เคลือบเงา',[19,6.5,11],[18.5,1.4,0]],['เตาอบ + ไฟตรวจ',[38,6,11],[37,1.5,0]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-8,46,40];t=[0,2,0];f=1.5}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+/* ---------- controls ---------- */
+$('cols').insertAdjacentHTML('beforeend',PAL.map((p,i)=>`<button class="sw" id="col${i}" aria-pressed="false" aria-label="${p[0]}" title="${p[0]}" style="--c:#${p[1].toString(16).padStart(6,'0')}"></button>`).join(''));
+function setCol(i){selCol=i;$('cAuto').setAttribute('aria-pressed',i<0);PAL.forEach((p,j)=>$('col'+j).setAttribute('aria-pressed',j===i))}
+$('cAuto').addEventListener('click',()=>setCol(-1));PAL.forEach((p,i)=>$('col'+i).addEventListener('click',()=>setCol(i)));
+const SPD=[.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=true;m.opacity=x?.22:1;m.depthWrite=!x;m.needsUpdate=true})}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fol').setAttribute('aria-pressed',false);ST.forEach((s,i)=>{$('sf'+i).style.width='0';$('sg'+i).classList.remove('on')});PT.forEach((p,i)=>$('pt'+i).classList.remove('on'))}
+$('fol').addEventListener('click',()=>{if(follow){stopFollow();return}const k=Math.floor(st.T/DT)+1;follow={k,stage:0,x:XL};tw=null;$('fol').setAttribute('aria-pressed',true);[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));
+ const a=camera.aspect<.8?1.5:1;controls.target.set(XL,HY+1,0);fOff.set(-3*a,4*a,11*a);camera.position.copy(controls.target).add(fOff)});
+/* ---------- readouts ---------- */
+const HS2=['ตัวถังจากไลน์เชื่อมห้อยขึ้นรางแขวน','จุ่มล้างคราบน้ำมันจากไลน์ปั๊ม','จุ่มสร้างผลึกฟอสเฟตให้สียึดเกาะ','จุ่มทั้งคันในบ่อสี ปล่อยไฟฟ้าให้สีวิ่งเข้าเกาะทุกซอก','อบ 180 °C ให้สี ED แข็งตัว','หุ่นยนต์ฉีดซีลเลอร์ตามรอยต่อ','หัวพ่นหมุนเร็วพ่นละอองสีรองพื้น','พ่นสีจริงตามสีที่สั่ง','พ่นเคลือบใส ให้เงาและกันรอย','อบ 140 °C ให้สีแข็งตัว','แสงจ้าช่วยให้เห็นฝุ่นและรอยไหล','ส่งต่อไลน์ประกอบรถ'];
+function readouts(){const T=st.T;$('cDone').textContent=Math.max(0,Math.floor((T-(XE-XL)/v)/DT)+1);const nk=Math.floor((T-(BOOTH[1].c-2.4-XL)/v)/DT)+1;const nc=colorOf[nk]!==undefined?colorOf[nk]:(selCol<0?((nk%PAL.length)+PAL.length)%PAL.length:selCol);$('cNext').textContent=PAL[nc][0];
+ if(follow){const x=follow.x;ST.forEach((s,i)=>{const w=follow.done?100:clamp((x-s[2])/(s[3]-s[2]),0,1)*100;$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',!follow.done&&i===follow.stage)});
+  PT.forEach((p,i)=>$('pt'+i).classList.toggle('on',!follow.done&&stPT[follow.stage]===i));
+  const ci=colorOf[follow.k];$('hTitle').textContent=follow.done?`ตัวถังสี${PAL[ci??0][0]}ออกไปไลน์ประกอบแล้ว`:ST[follow.stage][0]+(ci!==undefined&&follow.stage>=7?` · สี${PAL[ci][0]}`:'');$('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':HS2[follow.stage]}
+ else{$('hTitle').textContent='ไลน์พ่นสีรถยนต์';$('hSub').textContent='กด "ติดตามตัวถัง" หรือเลือกสีรถคันถัดไป'}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&!follow.done&&fMark.visible){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.1);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:120;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);setCol(Number.isInteger(d.col)?d.col:-1);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI,col:selCol}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>

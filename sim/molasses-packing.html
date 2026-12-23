@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โรงงานน้ำตาล: แยกกากน้ำตาลและบรรจุถุง 3D</title>
+<meta name="claude:search" content="แบบจำลอง 3 มิติแบบโต้ตอบของโรงงานน้ำตาลช่วงท้าย การแยกกากน้ำตาล (โมลาส) แบบเคี่ยวสามขั้น A B C เครื่องปั่นแบบรอบและแบบต่อเนื่อง แม็กมาหัวเชื้อ ถังเก็บกากน้ำตาลและรถบรรทุก และสายบรรจุน้ำตาลทรายถุง 1 กิโลกรัม เครื่องชั่งหลายหัว เครื่องขึ้นรูปถุงแนวตั้ง VFFS เครื่องชั่งตรวจสอบคัดถุงทิ้ง เครื่องตรวจโลหะ บรรจุกล่อง หุ่นยนต์เรียงพาเลท เครื่องพันฟิล์ม (molasses separation, sugar packaging line simulation)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12100d;--pan:#1c1915;--ln:#332e27;--ink:#f3efe8;--mu:#aba293;--acc:#e3a63a;--pk:#ff5fa8;--mo:#b0662a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:22px 16px}
+.top h1{font-size:clamp(28px,5vw,46px)}
+.top p{color:var(--mu);margin-top:8px;max-width:80ch}
+.top i{font-style:normal;color:var(--acc)}
+.top b{font-weight:600;color:#e0a070}
+</style>
+<header class="top wrap">
+  <h1>โรงงานน้ำตาล: แยกกากน้ำตาลและบรรจุถุง</h1>
+  <p><b>โซนแยกกากน้ำตาล:</b> เครื่องปั่น A <i>→</i> กากน้ำตาล A <i>→</i> หม้อเคี่ยว B <i>→</i> ปั่น B <i>→</i> กากน้ำตาล B <i>→</i> หม้อเคี่ยว C <i>→</i> ถังเลี้ยงผลึก C <i>→</i> ปั่น C <i>→</i> ถังเก็บ <i>→</i> รถบรรทุก<br>
+  <b style="color:#e8e0c8">โซนบรรจุถุง:</b> ไซโล <i>→</i> ตะแกรง <i>→</i> เครื่องชั่ง <i>→</i> ขึ้นรูปถุง 1 กก. <i>→</i> ชั่งตรวจ <i>→</i> ตรวจโลหะ <i>→</i> บรรจุกล่อง <i>→</i> เรียงพาเลท <i>→</i> พันฟิล์ม</p>
+</header>
+
+<style>
+#view{position:relative;height:clamp(440px,70vh,740px);background:#c4d4de;overflow:hidden;touch-action:none;border-block:1px solid var(--ln)}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:rgba(18,16,13,.84);border:1px solid #4a4336;white-space:nowrap;color:#f3efe8}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:8px;background:#a89d88}
+.lab.on{background:var(--pk);color:#2a0016;border-color:var(--pk);font-weight:600}
+.hud{position:absolute;left:12px;top:12px;padding:8px 12px;background:rgba(18,16,13,.86);border-left:3px solid var(--acc);border-radius:6px;max-width:calc(100% - 24px)}
+.hud b{display:block;font-size:17px}
+.hud span{font-size:13px;color:var(--mu)}
+.cnt{position:absolute;right:12px;bottom:12px;padding:8px 12px;background:rgba(18,16,13,.86);border-radius:6px;font-size:13px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+.cnt b{color:var(--ink);font-size:16px}
+.cnt b.bad{color:#ff7a6a}
+#err{position:absolute;inset:0;display:grid;place-items:center;color:#333;padding:20px;text-align:center}
+</style>
+<section>
+  <div id="view">
+    <div id="err">กำลังโหลดโมเดล 3D…</div>
+    <div id="labels"></div>
+    <div class="hud"><b id="hTitle">แยกกากน้ำตาลและบรรจุถุง</b><span id="hSub">เลือกติดตามกากน้ำตาลหรือถุงน้ำตาล</span></div>
+    <div class="cnt">ชั่งถุงล่าสุด <b id="cW">–</b> g<br>ถุงผ่าน <b id="cBag">0</b> · คัดทิ้ง <b id="cRej">0</b> · กล่อง <b id="cBox">0</b> · พาเลท <b id="cPal">0</b><br>รถกากน้ำตาลออก <b id="cTk">0</b> คัน</div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--pan)}
+.btn[aria-pressed=true]{background:var(--acc);color:#1d1200;border-color:var(--acc);font-weight:600}
+.btn.f{border-color:var(--pk);color:#ff9ccb}
+.btn.f[aria-pressed=true]{background:var(--pk);color:#2a0016}
+.cams{display:flex;gap:6px;padding-bottom:2px}
+.cams .btn{flex:none}
+.lbl{font-size:13px;color:var(--mu)}
+</style>
+<section class="wrap">
+  <div class="bar"><div class="cams scroll" id="cams"></div></div>
+  <div class="bar" style="padding-bottom:14px">
+    <div class="grp"><span class="lbl">ติดตาม</span><button class="btn f" id="fM" aria-pressed="false">กากน้ำตาล</button><button class="btn f" id="fP" aria-pressed="false">ถุงน้ำตาล</button></div>
+    <div class="grp"><button class="btn" id="play" aria-pressed="false">หยุดชั่วคราว</button></div>
+    <div class="grp" id="spd"><span class="lbl">ความเร็ว</span></div>
+    <div class="grp"><button class="btn" id="cut" aria-pressed="true">ผนังโปร่ง (เห็นข้างใน)</button><button class="btn" id="lab" aria-pressed="true">ป้ายชื่อ</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding-block:26px;border-top:1px solid var(--ln)}
+.sec h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--mu);margin-bottom:16px;max-width:76ch}
+.trk{display:flex;gap:3px}
+.sg{flex:1 1 0}
+.sg .t{height:12px;background:#2a251e;border-radius:3px;overflow:hidden}
+.sg .f{height:100%;width:0;background:var(--c)}
+.sg.on .t{outline:2px solid var(--pk)}
+.sg .n{font-size:13px;margin-top:6px;line-height:1.25}
+.sg.on .n{color:#ff9ccb;font-weight:600}
+@media(max-width:700px){.sg .n{writing-mode:vertical-rl;height:9em}}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--ln);font-size:15px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:500;font-size:13px}
+td i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:8px}
+.fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px 22px;margin-top:22px}
+.fig div{border-top:1px solid var(--ln);padding-top:8px}
+.fig span{display:block;font-size:13px;color:var(--mu)}
+.fig b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.fig small{font-size:14px;color:var(--mu);margin-left:4px}
+.note{font-size:13px;color:var(--mu);margin-top:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 30px}
+.st div{border-left:3px solid var(--c);padding-left:14px}
+.st h3{font-size:18px;margin-bottom:6px}
+.st p{color:var(--mu);font-size:15px;margin-bottom:6px}
+.st ul{margin:0;padding-left:18px;font-size:15px}
+.st li{margin:2px 0}
+footer{padding-block:20px 40px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln)}
+</style>
+<section class="sec wrap">
+  <h2 id="trkH">เส้นทาง</h2>
+  <p class="sub" id="trkS">กดปุ่มติดตามกากน้ำตาลหรือถุงน้ำตาล แถบนี้จะเดินตามขั้นตอนที่กำลังผ่าน</p>
+  <div class="trk" id="trk"></div>
+</section>
+<section class="sec wrap">
+  <h2>ทำไมต้องเคี่ยว 3 ขั้น (A-B-C)</h2>
+  <p class="sub">การปั่นครั้งเดียวยังเหลือน้ำตาลในกากน้ำตาลอีกมาก จึงนำกากน้ำตาล A ไปเคี่ยวและปั่นซ้ำเป็น B และ C จนความบริสุทธิ์ต่ำจนแยกน้ำตาลไม่คุ้มแล้ว กากสุดท้ายคือโมลาสที่ขายออกไป ส่วนน้ำตาล B และ C ที่ได้ เกรดต่ำกว่า จึงผสมเป็นแม็กมาใช้เป็นหัวเชื้อให้หม้อเคี่ยว A</p>
+  <div class="scroll"><table><thead><tr><th>ขั้น</th><th>ความบริสุทธิ์แมสควิต</th><th>ความบริสุทธิ์กากน้ำตาลออก</th><th>เครื่องปั่น</th><th>น้ำตาลที่ได้ไปไหน</th></tr></thead>
+  <tbody><tr><td><i style="background:#6a3410"></i>A</td><td>85%</td><td>65%</td><td>แบบรอบ (batch)</td><td>น้ำตาลจำหน่าย</td></tr>
+  <tr><td><i style="background:#4a2410"></i>B</td><td>72%</td><td>48%</td><td>แบบต่อเนื่อง</td><td>แม็กมา → หัวเชื้อ A</td></tr>
+  <tr><td><i style="background:#22100a"></i>C</td><td>58%</td><td>35% (กากน้ำตาลสุดท้าย)</td><td>แบบต่อเนื่อง</td><td>แม็กมา → หัวเชื้อ B</td></tr></tbody></table></div>
+  <div class="fig" id="figs"></div>
+  <p class="note">ค่าตัวอย่างสำหรับการจำลอง เวลาในโมเดลเร่งให้ดูง่าย</p>
+</section>
+<section class="sec wrap">
+  <h2>หน้าที่ของแต่ละส่วน</h2>
+  <p class="sub">ต่อจากหม้อเคี่ยวและหม้ออบแห้ง (โมเดลก่อนหน้า) จนได้กากน้ำตาลขึ้นรถ และน้ำตาลถุงพร้อมส่งร้านค้า</p>
+  <div class="st" id="spec"></div>
+</section>
+<footer class="wrap">ลากนิ้วเพื่อหมุน · บีบนิ้วเพื่อซูม · ลากสองนิ้วเพื่อเลื่อน · ตัวเลขทางเทคนิคเป็นค่าตัวอย่าง</footer>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const view=$('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E=t=>{t=clamp(t,0,1);return t<.5?2*t*t:1-((-2*t+2)**2)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+const hsh=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296};
+const SPEC=[
+ ['เครื่องปั่น A (แบบรอบ)','#6a3410','ปั่นแมสควิต A ทีละรอบ เหวี่ยงกากน้ำตาล A ออกผ่านตะแกรง ล้างผลึกด้วยน้ำร้อน แล้วขูดน้ำตาลลงสายพานไปหม้ออบ',['ตะกร้าหมุน ~1,100 รอบ/นาที','รอบละ ~3 นาที (ของจริง)']],
+ ['หม้อเคี่ยว B และ C','#4a2410','นำกากน้ำตาลที่ยังมีน้ำตาลเหลือมาเคี่ยวใหม่ ใช้แม็กมาจากขั้นถัดไปเป็นหัวเชื้อ แมสควิต C ต้องอยู่ในถังเลี้ยงผลึกนานเพื่อให้น้ำตาลตกผลึกได้มากที่สุด',['แมสควิต C หนืดมาก ต้องใช้ปั๊มแรงดันสูง','ถังเลี้ยงผลึก C ใช้น้ำหล่อเย็นช่วย']],
+ ['เครื่องปั่นแบบต่อเนื่อง','#8a6a40','ตะกร้าทรงกรวยหมุนตลอดเวลา แมสควิตเข้าที่ก้นกรวย แรงเหวี่ยงดันผลึกไต่ขึ้นขอบกรวยแล้วหลุดออก กากน้ำตาลทะลุตะแกรงออกด้านข้าง',['ไม่ต้องหยุดเติม/ขูดแบบเครื่องปั่น A','เหมาะกับน้ำตาลเกรดต่ำ (B, C)']],
+ ['ถังเก็บกากน้ำตาล','#22100a','กากน้ำตาลสุดท้าย (โมลาส) เก็บในถังเหล็กขนาดใหญ่ แล้วสูบขึ้นรถบรรทุกส่งโรงงานเอทานอล อาหารสัตว์ ยีสต์ ซีอิ๊ว',['Brix ~85','ประมาณ 4–5% ของน้ำหนักอ้อย']],
+ ['ชั่งและขึ้นรูปถุง','#f0ead8','เครื่องชั่งหลายหัวเลือกชุดถังชั่งที่รวมกันได้ใกล้ 1 กก. ที่สุด แล้วปล่อยลงท่อขึ้นรูป เครื่อง VFFS ม้วนฟิล์มเป็นท่อ ซีลข้าง ซีลก้น เติมน้ำตาล แล้วซีลปากและตัดเป็นถุง',['~40 ถุง/นาที (ของจริง)','ฟิล์ม PE พิมพ์ลาย']],
+ ['ตรวจสอบ บรรจุกล่อง พาเลท','#7cb0e0','เครื่องชั่งตรวจสอบปัดถุงที่น้ำหนักขาดตกลงถัง เครื่องตรวจโลหะตรวจทุกถุง จากนั้นบรรจุกล่องละ 10 ถุง ปิดเทป หุ่นยนต์เรียงลงพาเลท แล้วพันฟิล์มกันกล่องล้ม',['เกณฑ์น้ำหนัก ≥ 995 g','พาเลทละ 8 กล่องในโมเดล']]
+];
+$('spec').innerHTML=SPEC.map(s=>`<div style="--c:${s[1]}"><h3>${s[0]}</h3><p>${s[2]}</p><ul>${s[3].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+const FIGS=[['mb','Brix กากน้ำตาลสุดท้าย','°Bx'],['mp','ความบริสุทธิ์กากสุดท้าย','%'],['rec','น้ำตาลที่แยกได้ (recovery)','%'],['bpm','ความเร็วบรรจุ','ถุง/นาที'],['avg','น้ำหนักเฉลี่ยต่อถุง','g'],['rej','อัตราคัดทิ้ง','%']];
+$('figs').innerHTML=FIGS.map(f=>`<div><span>${f[1]}</span><b id="f_${f[0]}">0</b><small>${f[2]}</small></div>`).join('');
+
+if(!window.THREE||!THREE.OrbitControls){$('err').textContent='โหลดไลบรารี 3D ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง';}
+else{
+$('err').remove();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4d4de);scene.fog=new THREE.Fog(0xc4d4de,80,170);
+const camera=new THREE.PerspectiveCamera(40,1,.05,320);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=2;controls.maxDistance=110;
+scene.add(new THREE.HemisphereLight(0xf6f6f6,0x5a5040,.72));
+const sun=new THREE.DirectionalLight(0xfff3dc,.9);sun.position.set(-14,40,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:24,bottom:-24,near:1,far:100});sun.target.position.set(-2,0,0);scene.add(sun,sun.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o));
+const mat={ground:M(0x7f8a5a,{roughness:1}),conc:M(0xbdb8ac,{roughness:.9}),steel:M(0xa9b1b8,{metalness:.6,roughness:.4}),dark:M(0x2e3134,{roughness:.7}),
+ yellow:M(0xf2b600,{roughness:.5}),blue:M(0x2a6fb0,{roughness:.5}),white:M(0xeeece6,{roughness:.6}),hot:M(0xb83a2a,{metalness:.35,roughness:.45}),
+ water:M(0x3d8fd0,{roughness:.4}),grate:M(0x6a737a,{metalness:.5,roughness:.5}),sugar:M(0xf8f6f0,{roughness:.85}),tank:M(0xb8bec4,{metalness:.45}),green:M(0x2f8a4a,{roughness:.5})};
+const cutMats=[];function CM(c,o={}){const m=M(c,o);cutMats.push(m);return m}
+function add(geo,m,x,y,z,p=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const B=(w,h,d,m,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+function Cy(r1,r2,h,m,ax,x,y,z,p,s=28,open=false){const o=add(new THREE.CylinderGeometry(r1,r2,h,s,1,open),m,x,y,z,p);if(ax==='x')o.rotation.z=Math.PI/2;else if(ax==='z')o.rotation.x=Math.PI/2;return o}
+function dome(r,m,x,y,z,p){const o=add(new THREE.SphereGeometry(r,28,10,0,Math.PI*2,0,Math.PI/2),m,x,y,z,p);o.scale.y=.45;return o}
+function PL(pts){const P=pts.map(p=>V(...p));const c=[0];for(let i=0;i<P.length-1;i++)c.push(c[i]+P[i].distanceTo(P[i+1]));
+ return {P,c,L:c[c.length-1],at(u,o){const d=clamp(u,0,1)*this.L;let i=1;while(i<this.c.length-1&&this.c[i]<d)i++;const s=(this.c[i]-this.c[i-1])||1;return o.copy(this.P[i-1]).lerp(this.P[i],(d-this.c[i-1])/s)}}}
+const FLOWS=[];const UP=V(0,1,0);
+function pipe(pts,r,m,flow){const P=pts.map(p=>V(...p));for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=b.clone().sub(a),L=d.length();if(L<1e-3)continue;
+  const o=add(new THREE.CylinderGeometry(r,r,L,10,1,true),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=false}
+ for(let i=1;i<P.length-1;i++)add(new THREE.SphereGeometry(r*1.15,10,8),m,P[i].x,P[i].y,P[i].z).castShadow=false;
+ if(flow)FLOWS.push(Object.assign({pl:PL(pts),s:.95},flow));}
+const pJ=CM(0xc0c6cc,{metalness:.5,roughness:.35}),pV=CM(0xd8dcdf,{metalness:.3,roughness:.5});
+function tex(draw,w=128,h=64){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const sugTex=tex((g,w,h)=>{g.fillStyle='#d8d2c2';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=['#ffffff','#f2ede0','#e6dfcc','#fbf8f0'][i%4];g.fillRect(rnd()*w,rnd()*h,2,2)}});
+const beltTex=tex((g,w,h)=>{g.fillStyle='#2b2d30';g.fillRect(0,0,w,h);g.fillStyle='#3a3d40';for(let x=0;x<w;x+=16)g.fillRect(x,0,3,h)});
+const rollTex=tex((g,w,h)=>{g.fillStyle='#8a9096';g.fillRect(0,0,w,h);g.fillStyle='#5a6066';for(let x=0;x<w;x+=12)g.fillRect(x,0,5,h)});
+const MATS=[];
+function belt(x0,x1,y,z,w,t,speed,legs=true){const L=Math.abs(x1-x0),tt=t.clone();tt.needsUpdate=true;tt.repeat.set(L/1.2,1);B(L,.1,w,new THREE.MeshStandardMaterial({map:tt,roughness:.9}),(x0+x1)/2,y-.05,z);
+ for(const s of [-1,1])B(L,.26,.07,mat.steel,(x0+x1)/2,y-.08,z+s*(w/2+.04));if(legs)for(let x=Math.min(x0,x1)+.4;x<Math.max(x0,x1);x+=2.2)for(const s of [-1,1])B(.1,y-.15,.1,mat.steel,x,(y-.15)/2,z+s*w/2);
+ MATS.push({tt,speed:speed*Math.sign(x1-x0)})}
+/* ground */
+const gr=add(new THREE.PlaneGeometry(300,300),mat.ground,0,0,0);gr.rotation.x=-Math.PI/2;gr.castShadow=false;
+B(52,.05,34,mat.conc,-2,.025,0).castShadow=false;B(4,.06,60,M(0x5a5d60,{roughness:.95}),21,.03,0).castShadow=false;
+const ZA=-7,ZB=7;
+const C_A=0x6a3410,C_AM=0x4a2410,C_BM=0x32190a,C_F=0x1c0c05,C_MG=0xb08a5a;
+/* ================= ZONE A: molasses ================= */
+// A feed trough
+B(8.6,.8,1.1,mat.tank,-20.2,4.3,ZA-2.3);B(8.6,.08,1,M(C_A),-20.2,4.62,ZA-2.3);for(const x of [-24.2,-16.2])B(.2,3.9,.2,mat.yellow,x,1.95,ZA-2.3);
+pipe([[-26,4.9,ZA-2.3],[-24.5,4.9,ZA-2.3]],.14,pJ,{col:C_A,n:4,sp:.5,s:1.2});
+B(8,.2,3,mat.grate,-20.2,2,ZA);for(const x of [-24,-20.2,-16.4])for(const z of [ZA-1.4,ZA+1.4])B(.2,2,.2,mat.yellow,x,1,z);
+const AX=[-22,-18.4],centA=[];
+AX.forEach((x,i)=>{Cy(1.05,1.05,1.3,CM(0xd0d4d8,{metalness:.4}),'y',x,2.75,ZA,scene,28);Cy(1.1,1.1,.12,mat.yellow,'y',x,3.42,ZA,scene,28);
+ add(new THREE.ConeGeometry(.6,.6,20),mat.tank,x,1.8,ZA).rotation.x=Math.PI;
+ const bk=new THREE.Group();bk.position.set(x,2.75,ZA);scene.add(bk);Cy(.85,.85,1.1,M(0x7a828a,{metalness:.7,roughness:.3,side:THREE.DoubleSide}),'y',0,0,0,bk,24,true);
+ for(let k=0;k<8;k++){const a=k/8*Math.PI*2;B(.06,1.1,.06,mat.dark,Math.cos(a)*.86,0,Math.sin(a)*.86,bk)}
+ const crust=Cy(.82,.82,1.0,M(0xe0d4b8,{roughness:.9,side:THREE.DoubleSide}),'y',0,0,0,bk,24,true);
+ Cy(.08,.08,1,mat.steel,'y',x,3.9,ZA,scene,8);Cy(.35,.35,.7,mat.blue,'y',x,4.55,ZA,scene,16);
+ pipe([[x,4.0,ZA-2.3],[x,4.0,ZA-.6],[x,3.5,ZA-.6]],.09,pJ);
+ pipe([[x+.8,2.3,ZA-.7],[x+.8,.3,ZA-1.6]],.08,pJ);
+ centA.push({x,bk,crust,ph:i*9})});
+belt(-17,-25.5,.85,ZA,1.1,sugTex,.6);
+pipe([[-17.6,.3,ZA-1.6],[-14,.3,ZA-1.6],[-14,.3,ZA-1.1]],.12,pJ,{col:C_AM,n:9,sp:.6,s:1.1});
+function tank(x,z,r,h,col){Cy(r,r,h,mat.tank,'y',x,h/2,z,scene,28);Cy(r+.02,r+.02,.12,M(col,{roughness:.25}),'y',x,h,z,scene,28);B(.4,.4,.4,mat.blue,x+r+.3,.2,z+.6)}
+tank(-14,ZA,1.1,2.4,C_AM);
+// pans
+function platform(x,z){B(3.6,.2,3.6,mat.grate,x,3,z);for(const e of [-1,1])for(const s of [-1,1])B(.2,3,.2,mat.yellow,x+e*1.6,1.5,z+s*1.6)}
+const pans=[];
+function pan(x,z,ph,col){platform(x,z);const R=1.25;add(new THREE.CylinderGeometry(R,.3,.9,28),mat.tank,x,3.55,z);Cy(R,R,2.6,CM(0xd0d4d8,{metalness:.35}),'y',x,5.3,z,scene,30);dome(R,mat.tank,x,6.6,z);
+ Cy(R+.04,R+.04,.12,mat.yellow,'y',x,4.6,z,scene,30);pipe([[x,7,z],[x,7.8,z],[x+1.6,7.8,z],[x+1.6,7.8,z+2.6]],.18,pV);
+ const lv=Cy(R-.06,R-.06,1,new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.85,roughness:.25,depthWrite:false}),'y',x,4,z,scene,26);lv.castShadow=false;
+ B(.5,.45,.06,M(0xffffff,{emissive:0x334455,transparent:true,opacity:.6}),x,5.2,z-R-.01);pans.push({x,z,lv,ph,col})}
+pan(-10,ZA,0,C_AM);pan(1.2,ZA,30,C_BM);
+Cy(.6,.6,2.4,mat.tank,'y',-8.4,6.8,ZA+2.6,scene,16);Cy(.6,.6,2.4,mat.tank,'y',2.8,6.8,ZA+2.6,scene,16);
+pipe([[-14,.3,ZA+1.1],[-11.6,.3,ZA+1.1],[-11.6,4.4,ZA+1.1],[-10,4.4,ZA+1.1],[-10,4.4,ZA+.9]],.1,pJ,{col:C_AM,n:8,sp:.6,s:1.1});
+// continuous centrifuges
+const contC=[];
+function contCent(x,z){B(2.2,.2,2.2,mat.grate,x,1.7,z);for(const e of [-1,1])for(const s of [-1,1])B(.18,1.7,.18,mat.yellow,x+e*.95,.85,z+s*.95);
+ Cy(1.15,1.15,1.4,CM(0xd0d4d8,{metalness:.4}),'y',x,2.55,z,scene,28);Cy(1.2,1.2,.12,mat.yellow,'y',x,3.27,z,scene,28);
+ const bk=new THREE.Group();bk.position.set(x,2.5,z);scene.add(bk);add(new THREE.CylinderGeometry(.95,.3,1.1,24,1,true),M(0x7a828a,{metalness:.7,roughness:.3,side:THREE.DoubleSide}),0,0,0,bk);
+ for(let k=0;k<10;k++){const a=k/10*Math.PI*2;const s=B(.05,1.15,.05,mat.dark,Math.cos(a)*.62,0,Math.sin(a)*.62,bk);s.rotation.set(Math.sin(a)*.56,0,-Math.cos(a)*.56)}
+ Cy(.3,.3,.9,mat.blue,'y',x,1.1,z,scene,14);pipe([[x,4.2,z],[x,3.0,z]],.09,pJ);
+ pipe([[x-.9,1.9,z-.7],[x-.9,.3,z-1.6]],.08,pJ);
+ B(1.2,.6,.9,mat.tank,x+.3,1.1,z+1.7);contC.push({x,z,bk})}
+contCent(-6,ZA);contCent(11,ZA);
+pipe([[-10,2.8,ZA],[-10,2.4,ZA],[-7.4,2.4,ZA],[-7.4,4.2,ZA],[-6,4.2,ZA]],.11,pJ,{col:C_AM,n:7,sp:.5,s:1.1});
+tank(-2.5,ZA,1.0,2.4,C_BM);
+pipe([[-6.9,.3,ZA-1.6],[-2.5,.3,ZA-1.6],[-2.5,.3,ZA-1]],.12,pJ,{col:C_BM,n:7,sp:.6,s:1.1});
+pipe([[-2.5,.3,ZA+1],[-.4,.3,ZA+1.1],[-.4,4.4,ZA+1.1],[1.2,4.4,ZA+1.1],[1.2,4.4,ZA+.9]],.1,pJ,{col:C_BM,n:8,sp:.6,s:1.1});
+// C crystallizer
+const CR0=4,CR1=9.4,crL=CR1-CR0,crCx=(CR0+CR1)/2;
+B(crL,.12,2,mat.tank,crCx,.5,ZA);for(const s of [-1,1])B(crL,1.6,.1,s<0?CM(0xb8bec4,{metalness:.4}):mat.tank,crCx,1.3,ZA+s*1);for(const e of [CR0,CR1])B(.1,1.6,2,mat.tank,e,1.3,ZA);
+B(crL-.1,1.1,1.9,M(0x2a1408,{roughness:.35}),crCx,1.1,ZA);
+const crShaft=new THREE.Group();crShaft.position.set(crCx,1.3,ZA);scene.add(crShaft);Cy(.1,.1,crL,mat.steel,'x',0,0,0,crShaft,10);
+for(let k=0;k<8;k++){const g=new THREE.Group();g.position.x=-crL/2+.4+k*(crL-.8)/7;g.rotation.x=k*.7;crShaft.add(g);B(.08,1.5,.08,mat.steel,0,0,0,g);B(.5,.12,.08,mat.steel,0,.7,0,g);B(.5,.12,.08,mat.steel,0,-.7,0,g)}
+pipe([[CR0-.6,.25,ZA+1.4],[CR1+.6,.25,ZA+1.4]],.08,mat.water);
+pipe([[1.2,2.8,ZA],[1.2,2.4,ZA],[4.4,2.4,ZA],[4.4,2.0,ZA]],.11,pJ,{col:C_BM,n:6,sp:.5,s:1.1});
+pipe([[CR1,.7,ZA],[9.9,.7,ZA],[9.9,4.2,ZA],[11,4.2,ZA]],.11,pJ,{col:0x2a1408,n:7,sp:.5,s:1.1});B(.6,.5,.6,mat.blue,9.9,.25,ZA+.6);
+// final molasses tank
+const FX=15.5,FR=2.3,FH=5.6;Cy(FR,FR,FH,CM(0x9aa2a8,{metalness:.5}),'y',FX,FH/2,ZA,scene,36);add(new THREE.ConeGeometry(FR+.05,.7,36),mat.tank,FX,FH+.35,ZA);
+const fLvl=Cy(FR-.08,FR-.08,1,M(C_F,{roughness:.2}),'y',FX,2,ZA,scene,32);
+for(let k=0;k<6;k++)Cy(.04,.04,FH+.8,mat.yellow,'y',FX+FR+.25,FH/2+.4,ZA-1+k*.02,scene,6).visible=k===0;
+for(let k=0;k<8;k++)B(.6,.05,.08,mat.yellow,FX+FR+.25,.6+k*.7,ZA);
+pipe([[10.1,.3,ZA-1.6],[12.6,.3,ZA-1.6],[12.6,6.6,ZA-1.6],[FX,6.6,ZA-1.6],[FX,6.1,ZA]],.12,pJ,{col:C_F,n:10,sp:.6,s:1.1});
+// magma return
+pipe([[-5.7,1.1,ZA+1.7],[-5.7,.35,ZA+2.6],[-25,.35,ZA+2.6]],.13,pJ,{col:C_MG,n:14,sp:.5,s:1.1});
+pipe([[11.3,1.1,ZA+1.7],[11.3,.35,ZA+2.6],[-5.7,.35,ZA+2.6]],.13,pJ,{col:C_MG,n:12,sp:.5,s:1.1});
+// loading gantry + tanker
+const LX=21;B(.4,5.2,.4,mat.steel,18.6,2.6,ZA-1.2);B(.4,5.2,.4,mat.steel,18.6,2.6,ZA+1.2);B(1.2,.3,3,mat.grate,18.9,5,ZA);
+pipe([[FX+FR,.4,ZA],[18.4,.4,ZA],[18.4,4.7,ZA],[18.8,4.7,ZA]],.12,pJ);
+const arm=new THREE.Group();arm.position.set(18.9,4.7,ZA);scene.add(arm);Cy(.12,.12,2.3,mat.steel,'x',1.15,0,0,arm,10);const armTip=new THREE.Group();armTip.position.set(2.3,0,0);arm.add(armTip);Cy(.1,.1,1.1,mat.steel,'y',0,-.55,0,armTip,10);
+function makeTanker(){const g=new THREE.Group();scene.add(g);B(2.3,2.1,2.2,M(0x2f8a4a,{roughness:.45}),0,1.5,3.6,g);B(2,.8,.05,M(0x223040,{roughness:.2}),0,1.9,4.72,g);B(2.3,.35,9,mat.dark,0,.75,0,g);
+ for(const z of [-3,-1.8,2,3.6])for(const x of [-1.1,1.1])Cy(.5,.5,.35,mat.dark,'x',x,.5,z,g,16);
+ Cy(1.15,1.15,6.2,M(0xd8dcdf,{metalness:.6,roughness:.3}),'z',0,2.2,-.9,g,28);for(const z of [-4,2.2])dome(1.15,M(0xd8dcdf,{metalness:.6,roughness:.3}),0,2.2,z,g).rotation.x=z<0?-Math.PI/2:Math.PI/2;
+ Cy(.3,.3,.25,mat.dark,'y',0,3.4,-.9,g,14);return g}
+const tanker=makeTanker();const TTP=40;
+/* ================= ZONE B: packing ================= */
+// silo
+const SX=15;add(new THREE.CylinderGeometry(1.8,.3,1.4,28),CM(0xd7d2c4),SX,2.3,ZB);Cy(1.8,1.8,6,CM(0xd7d2c4),'y',SX,6,ZB,scene,32);add(new THREE.ConeGeometry(1.82,.7,32),mat.tank,SX,9.35,ZB);
+const siloFill=Cy(1.72,1.72,1,mat.sugar,'y',SX,5,ZB,scene,28);for(const a of [0,1,2,3]){const an=a*Math.PI/2+Math.PI/4;B(.2,3,.2,mat.steel,SX+Math.cos(an)*1.6,1.5,ZB+Math.sin(an)*1.6)}
+pipe([[16.8,12,ZB-3],[16.8,9.6,ZB-3],[SX,9.6,ZB]],.2,pV);
+// screw to screen
+Cy(.2,.2,3,mat.tank,'x',13.2,1.6,ZB,scene,12);
+const screen=new THREE.Group();screen.position.set(11,1.6,ZB);scene.add(screen);B(2.2,.5,1.4,mat.tank,0,0,0,screen);B(2.1,.06,1.3,mat.grate,0,.26,0,screen);for(const e of [-1,1])for(const s of [-1,1])add(new THREE.TorusGeometry(.12,.04,6,12),mat.dark,e*.9,-.35,s*.6,screen);
+B(2.4,1.1,1.6,mat.steel,11,.55,ZB);Cy(.25,.25,1.3,M(0x8a3030,{metalness:.5}),'z',10.1,1.6,ZB,scene,14);
+B(.8,9.2,.7,M(0x2a6fb0,{roughness:.5}),8.4,4.6,ZB);B(1.1,.8,1,M(0x2a6fb0),8.4,9.4,ZB);pipe([[9.9,1.1,ZB],[8.8,.6,ZB]],.15,pV);
+pipe([[8.4,9.3,ZB],[5.6,8.4,ZB]],.16,pV);
+add(new THREE.CylinderGeometry(1.1,.25,1.5,24),CM(0xd0d4d8,{metalness:.4}),5,7.8,ZB);const hopFill=add(new THREE.CylinderGeometry(.95,.25,1.2,20),mat.sugar,5,7.65,ZB);
+pipe([[5,7,ZB],[3.6,6.9,ZB],[3,6.7,ZB]],.1,pV);
+// multihead weigher
+const wh=new THREE.Group();wh.position.set(3,5.8,ZB);scene.add(wh);add(new THREE.ConeGeometry(.6,.4,20),mat.steel,0,.85,0,wh);Cy(.8,.8,.25,mat.steel,'y',0,.55,0,wh,20);
+const buckets=[];for(let k=0;k<10;k++){const a=k/10*Math.PI*2,g=new THREE.Group();g.position.set(Math.cos(a)*.95,.1,Math.sin(a)*.95);g.rotation.y=-a;wh.add(g);B(.26,.4,.24,mat.steel,0,0,0,g);const gate=B(.26,.05,.24,mat.dark,0,-.22,0,g);buckets.push(gate)}
+add(new THREE.ConeGeometry(1.1,.9,20,1,true),M(0xb8bec4,{metalness:.5,side:THREE.DoubleSide}),0,-.55,0,wh).rotation.x=Math.PI;
+// VFFS
+const VX=3;for(const x of [1.8,4.2])for(const z of [ZB-1.2,ZB+1])B(.15,5,.15,mat.steel,x,2.5,z);B(2.6,.15,2.4,mat.steel,VX,5,ZB-.1);B(2.6,1.2,.2,CM(0xd8dcdf,{metalness:.3}),VX,3.2,ZB+1);
+const roll=new THREE.Group();roll.position.set(VX,3.9,ZB-1.6);scene.add(roll);Cy(.5,.5,.9,M(0xe8eef4,{roughness:.4}),'x',0,0,0,roll,24);Cy(.1,.1,1.2,mat.dark,'x',0,0,0,roll,10);
+B(.85,1.4,.02,M(0xe8eef4,{transparent:true,opacity:.7}),VX,4.2,ZB-.9).rotation.x=-.4;add(new THREE.ConeGeometry(.45,.5,20,1,true),M(0xd8dcdf,{metalness:.5,side:THREE.DoubleSide}),VX,4.0,ZB).rotation.x=Math.PI;
+Cy(.24,.24,1.7,M(0xe0e6ec,{transparent:true,opacity:.75,metalness:.3}),'y',VX,2.9,ZB,scene,18);
+const jawA=B(.7,.18,.12,mat.hot,VX,1.95,ZB-.4),jawB=B(.7,.18,.12,mat.hot,VX,1.95,ZB+.4);B(1.8,.5,.3,mat.dark,VX,1.95,ZB-1);
+// conveyor & inspection
+belt(3.4,-9.6,.85,ZB,.9,beltTex,1.2);
+B(1.6,.5,1.3,M(0xdfe3e6,{metalness:.3}),-1.5,.45,ZB);B(.5,.4,.08,M(0x123,{emissive:0x0a2a14}),-1.5,1.35,ZB-.75);B(.08,.8,.08,mat.steel,-1.5,.95,ZB-.75);
+const lampCW=B(.25,.12,.25,M(0x40ff70,{emissive:0x30c050}),-1.5,1.75,ZB-.75);
+const pusher=B(.12,.3,.6,mat.yellow,-1.3,1.0,ZB-.8);B(.4,.3,.3,mat.blue,-1.3,1.0,ZB-1.3);
+B(1.2,.5,.9,M(0xc84a3a,{roughness:.6}),-1.3,.25,ZB+1.4);B(1.1,.05,.8,M(0x5a1a14),-1.3,.48,ZB+1.4);
+for(const [w,h,x,y] of [[1.4,.35,0,1.85],[1.4,.35,0,.2],[.25,1.6,-.6,1.0],[.25,1.6,.6,1.0]])B(.6,h,w===1.4?1.4:.3,M(0x2a6fb0,{roughness:.4}),-5,y,ZB+(w===1.4?0:x));
+const lampMD=B(.2,.15,.2,M(0x40ff70,{emissive:0x30c050}),-5,2.1,ZB);
+// case packing
+const CXF=-10.2,CXP=-13.5,PZ=11.2;belt(CXF+.5,CXP-.7,.5,ZB,1.2,rollTex,0,true);
+for(let k=0;k<6;k++)B(1.3,.04,.95,M(0xb08a5a),CXF,.45+k*.05,ZB-1.9);B(1.5,.3,1.1,mat.steel,CXF,.15,ZB-1.9);
+const tapeA=B(.3,1.4,.2,mat.steel,-12,1.2,ZB-.7);B(.3,1.4,.2,mat.steel,-12,1.2,ZB+.7);B(.3,.3,1.6,mat.steel,-12,2,ZB);Cy(.18,.18,.12,M(0xc8a060),'z',-12,1.75,ZB,scene,14);
+const cardTex=tex((g,w,h)=>{g.fillStyle='#b48a56';g.fillRect(0,0,w,h);g.fillStyle='#8a6438';g.fillRect(0,h*.45,w,h*.1);g.fillStyle='#2a6fb0';g.font='bold 15px sans-serif';g.textAlign='center';g.fillText('SUGAR 1kg x10',w/2,h*.32)});
+const CW=1.2,CH=.8,CD=.85;
+const cMat=new THREE.MeshStandardMaterial({map:cardTex,roughness:.85}),cMatP=M(0xb48a56,{roughness:.85,side:THREE.DoubleSide});
+const openCartons=[0,1].map(()=>{const g=new THREE.Group();scene.add(g);B(CW,.04,CD,cMatP,0,.02,0,g);for(const s of [-1,1]){B(CW,CH,.03,s>0?cMat:cMatP,0,CH/2,s*CD/2,g);B(.03,CH,CD,cMatP,s*CW/2,CH/2,0,g)}
+ const fl=[-1,1].map(s=>{const h=new THREE.Group();h.position.set(0,CH,s*CD/2);g.add(h);B(CW,.03,CD/2,cMatP,0,0,-s*CD/4,h);return h});g.userData.fl=fl;g.visible=false;return g});
+const NCT=26;const cartons=new THREE.InstancedMesh(new THREE.BoxGeometry(CW,CH,CD),cMat,NCT);cartons.castShadow=true;cartons.frustumCulled=false;scene.add(cartons);
+// palletizer gantry
+for(const x of [-15.4,-11.6])for(const z of [5.6,12.8])B(.25,5.4,.25,mat.yellow,x,2.7,z);for(const x of [-15.4,-11.6])B(.25,.3,7.5,mat.yellow,x,5.4,9.2);
+const bridge=new THREE.Group();scene.add(bridge);B(4.1,.3,.35,mat.steel,0,0,0,bridge);const carr=B(.6,.5,.6,mat.blue,0,-.1,0,bridge);
+const rod=new THREE.Group();bridge.add(rod);B(.12,3.6,.12,mat.steel,0,-1.9,0,rod);const grip=B(1.25,.18,.9,M(0x333a40),0,-3.75,0,rod);
+const pallets=[0,1].map(()=>{const g=new THREE.Group();scene.add(g);B(2.6,.22,1.9,M(0xa0763e,{roughness:.9}),0,.11,0,g);
+ const film=B(2.66,1,1.96,new THREE.MeshPhysicalMaterial({color:0xeaf4ff,transparent:true,opacity:.35,roughness:.1,depthWrite:false}),0,.7,0,g);film.castShadow=false;g.userData.film=film;g.visible=false;return g});
+belt(CXP+1.3,-26,.22,PZ,2,rollTex,0,false);
+const WX=-19.5;const turn=Cy(1.5,1.5,.18,mat.dark,'y',WX,.13,PZ,scene,32);B(.3,4.4,.3,mat.steel,WX,2.2,PZ+2.1);const fcar=B(.5,.5,.4,mat.hot,WX,1,PZ+1.8);
+/* particles */
+const NP=1500;const parts=new THREE.InstancedMesh(new THREE.SphereGeometry(.055,5,4),new THREE.MeshBasicMaterial({color:0xffffff}),NP);parts.frustumCulled=false;scene.add(parts);parts.setColorAt(0,new THREE.Color());
+const NC=90;const crys=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.05,.05),M(0xf2e6cc,{roughness:.3,emissive:0x221a10}),NC);crys.frustumCulled=false;scene.add(crys);
+const bagTex=tex((g,w,h)=>{g.fillStyle='#f6f4ee';g.fillRect(0,0,w,h);g.fillStyle='#2a6fb0';g.fillRect(0,0,w,h*.22);g.fillRect(0,h*.78,w,h*.22);g.fillStyle='#b83a2a';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('น้ำตาลทราย 1 กก.',w/2,h*.6)},128,64);
+const NB=60;const bags=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.12,.72),new THREE.MeshStandardMaterial({map:bagTex,roughness:.6}),NB);bags.castShadow=true;bags.frustumCulled=false;scene.add(bags);
+const dm=new THREE.Object3D(),Z0=new THREE.Matrix4().makeScale(0,0,0),tc=new THREE.Color(),tv=V(0,0,0);
+const fMark=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fMark.renderOrder=10;fMark.visible=false;scene.add(fMark);
+const fRing=new THREE.Mesh(new THREE.TorusGeometry(.4,.045,8,28),new THREE.MeshBasicMaterial({color:0xff5fa8,depthTest:false}));fRing.renderOrder=10;fMark.add(fRing);
+
+/* ================= packing schedule ================= */
+const BP=1.5,VY=.92,XEND=-9.6,XCW=-1.5,v=1.2;
+const rej=k=>k>2&&hsh(k*7+3)<.07;
+const weight=k=>rej(k)?Math.round(978+hsh(k*5)*12):Math.round(998+hsh(k*5)*9);
+const tDrop=k=>k*BP;const tArr=k=>tDrop(k)+.4+(VX-XEND)/v;const tCW=k=>tDrop(k)+.4+(VX-XCW)/v;
+const good=[],idx={};let kScan=-1;
+function goodK(n){while(good.length<=n){kScan++;if(!rej(kScan)){idx[kScan]=good.length;good.push(kScan)}}return good[n]}
+const tArrG=n=>tArr(goodK(n));
+const Fc={};function F(c){if(Fc[c]===undefined)Fc[c]=tArrG(10*c+9)+.45;return Fc[c]}
+const Acar=c=>c?Math.max(F(c-1)+.5,tArrG(10*c)-1.5):tArrG(0)-1.5;
+const Pc=c=>F(c)+3.5;const Lp=p=>Pc(8*p+7)+5.5;
+const slotPos=(s,o)=>{const l=s>>2,i=s&3;return o.set(((i&1)-.5)*1.26,.22+CH/2+l*CH,((i>>1)-.5)*.9)};
+function palletState(p,T){const L=Lp(p);const appear=p?Lp(p-1)+3:-1e9;if(T<appear||T>L+15)return null;
+ let x=CXP,ang=0,wrap=0;if(T>L&&T<=L+3)x=lerp(CXP,WX,E((T-L)/3));else if(T>L+3&&T<=L+11){x=WX;const u=(T-L-3)/8;ang=u*Math.PI*6;wrap=u}else if(T>L+11){x=lerp(WX,-26.5,E((T-L-11)/4));wrap=1}
+ return {x,z:PZ,ang,wrap,L}}
+function cartonSlotWorld(c,T,o){const p=Math.floor(c/8),ps=palletState(p,T);if(!ps)return null;slotPos(c%8,o);o.applyAxisAngle(UP,ps.ang);o.x+=ps.x;o.z+=ps.z;return {ang:ps.ang}}
+function gantryAt(T,o){let c=0;const cnow=Math.max(0,Math.floor((T-tArrG(0))/16)-2);let found=-1;for(let k=cnow;k<cnow+6;k++){const P=Pc(k);if(T>=P&&T<P+8.5){found=k;break}}
+ const up=4.2,pick=V(CXP,.5+CH+.1,ZB);if(found<0){o.set(CXP,up,ZB);return {c:-1,y:up}}const P=Pc(found),u=T-P;const dst=V(0,0,0);slotPos(found%8,dst);dst.x+=CXP;dst.z+=PZ;dst.y+=CH/2+.1;
+ let x=CXP,z=ZB,y=up,hold=false;
+ if(u<1){y=lerp(up,pick.y,E(u))}else if(u<1.5){y=lerp(pick.y,up,E((u-1)/.5));hold=true}else if(u<4.5){const e=E((u-1.5)/3);x=lerp(CXP,dst.x,e);z=lerp(ZB,dst.z,e);hold=true}
+ else if(u<5.5){x=dst.x;z=dst.z;y=lerp(up,dst.y,E(u-4.5));hold=true}else if(u<6){x=dst.x;z=dst.z;y=lerp(dst.y,up,E((u-5.5)/.5))}else{const e=E((u-6)/2.5);x=lerp(dst.x,CXP,e);z=lerp(dst.z,ZB,e)}
+ o.set(x,y,z);return {c:found,hold,y}}
+function cartonState(c,T,o){const A=Acar(c),Fv=F(c),P=Pc(c);if(T<A)return null;
+ if(T<Fv){o.set(CXF,.5+CH/2,ZB);return {open:true,flap:0,rise:clamp((T-A)/.4,0,1)}}
+ if(T<Fv+1){o.set(lerp(CXF,-11.4,E(T-Fv)),.5+CH/2,ZB);return {open:true,flap:E(T-Fv)}}
+ if(T<P){o.set(lerp(-11.4,CXP,E((T-Fv-1)/2.5)),.5+CH/2,ZB);return {open:false}}
+ const g=gantryAt(T,tv);if(g.c===c&&g.hold){o.set(tv.x,tv.y-.1-CH/2,tv.z);return {open:false}}
+ if(T<P+1){o.set(CXP,.5+CH/2,ZB);return {open:false}}
+ const r=cartonSlotWorld(c,T,o);if(!r)return null;return {open:false,ang:r.ang}}
+function bagState(k,T,o){const tau=T-tDrop(k);if(tau<-BP)return null;
+ if(tau<0){const u=(tau+BP)/BP;o.set(VX,1.95-.36*u,ZB);return {rot:Math.PI/2,sy:.2+.8*u,st:4}}
+ if(tau<.4){const u=tau/.4;o.set(VX,lerp(1.6,VY,u*u),ZB+u*.05);return {rot:Math.PI/2*(1-u),st:4}}
+ const x=VX-v*(tau-.4);
+ if(rej(k)&&x<=XCW){const u=(T-tCW(k));if(u>1.2)return {gone:true,bin:true};o.set(XCW,u<.5?VY:lerp(VY,.62,(u-.5)/.7),lerp(ZB,ZB+1.4,E(u/.5)));return {rot:0,st:5,rej:true}}
+ if(x>XEND){o.set(x,VY,ZB);return {rot:0,st:x>.2?4:x>-3.3?5:6}}
+ const n=idx[k];if(n===undefined)return null;const c=Math.floor(n/10),sl=n%10,Fv=F(c);
+ if(T>Fv+.95)return {gone:true};
+ const ta=tArr(k),u=clamp((T-ta)/.4,0,1);const cx=CXF+(T>Fv?lerp(0,-11.4-CXF,E(T-Fv)):0);
+ const sx=cx+((sl&1)-.5)*.54,sy=.5+.08+(sl>>1)*.13,sz=ZB;o.set(lerp(XEND,sx,u),lerp(VY,sy,u)+Math.sin(u*Math.PI)*.2,sz);return {rot:0,st:7}}
+/* ================= follow paths ================= */
+const MST=[['เครื่องปั่น A','#6a3410'],['ถังกากน้ำตาล A','#5a2c10'],['หม้อเคี่ยว B','#4a2410'],['เครื่องปั่น B','#8a6a40'],['ถังกากน้ำตาล B','#3a1c0c'],['หม้อเคี่ยว C','#32190a'],['ถังเลี้ยงผลึก C','#2a1408'],['เครื่องปั่น C','#7a5a38'],['ถังเก็บกากน้ำตาล','#22100a'],['รถบรรทุกกากน้ำตาล','#2f8a4a']];
+const PST=[['ไซโลน้ำตาล','#f0ead8'],['ตะแกรง + แม่เหล็ก','#d8d0b8'],['กระพ้อ + ถังพัก','#7cb0e0'],['เครื่องชั่งหลายหัว','#b8bec4'],['ขึ้นรูปถุง (VFFS)','#e8eef4'],['ชั่งตรวจสอบ','#7cdc90'],['ตรวจโลหะ','#2a6fb0'],['บรรจุกล่อง','#b48a56'],['หุ่นยนต์เรียงพาเลท','#f2b600'],['พันฟิล์มพาเลท','#eaf4ff']];
+const MSEG=[];let mt=0;function ms(stage,pts,dur){MSEG.push({stage,pl:PL(pts),t0:mt,dur});mt+=dur}
+ms(0,[[-22,4.5,ZA-2.3],[-22,4,ZA-.6],[-22,3.4,ZA-.6],[-21.4,2.8,ZA+.5],[-22.6,2.6,ZA-.3],[-21.2,2.2,ZA-.7],[-21.2,.3,ZA-1.6]],7);
+ms(1,[[-21.2,.3,ZA-1.6],[-14,.3,ZA-1.6],[-14,2.1,ZA],[-14,.4,ZA+.6]],8);
+ms(2,[[-14,.3,ZA+1.1],[-11.6,.3,ZA+1.1],[-11.6,4.4,ZA+1.1],[-10,4.4,ZA+.9],[-10,4.2,ZA],[-9.5,4.9,ZA+.4],[-10.5,5.4,ZA-.3],[-10,4.2,ZA],[-10,2.8,ZA]],12);
+ms(3,[[-10,2.8,ZA],[-10,2.4,ZA],[-7.4,2.4,ZA],[-7.4,4.2,ZA],[-6,4.2,ZA],[-6,2.2,ZA],[-5.3,2.8,ZA+.5],[-6.9,1.9,ZA-.7],[-6.9,.3,ZA-1.6]],7);
+ms(4,[[-6.9,.3,ZA-1.6],[-2.5,.3,ZA-1.6],[-2.5,2.1,ZA],[-2.5,.4,ZA+.6]],6);
+ms(5,[[-2.5,.3,ZA+1],[-.4,.3,ZA+1.1],[-.4,4.4,ZA+1.1],[1.2,4.4,ZA+.9],[1.2,4.2,ZA],[1.7,4.9,ZA+.4],[.7,5.4,ZA-.3],[1.2,2.8,ZA]],12);
+ms(6,[[1.2,2.8,ZA],[1.2,2.4,ZA],[4.4,2.4,ZA],[4.4,1.6,ZA],[CR1-.3,1.4,ZA]],12);
+ms(7,[[CR1-.3,1.4,ZA],[CR1,.7,ZA],[9.9,.7,ZA],[9.9,4.2,ZA],[11,4.2,ZA],[11,2.2,ZA],[11.7,2.8,ZA+.5],[10.1,1.9,ZA-.7],[10.1,.3,ZA-1.6]],7);
+ms(8,[[10.1,.3,ZA-1.6],[12.6,.3,ZA-1.6],[12.6,6.6,ZA-1.6],[FX,6.6,ZA-1.6],[FX,6.1,ZA],[FX,3,ZA],[FX+.8,.4,ZA],[FX+FR,.4,ZA]],10);
+ms(9,[[FX+FR,.4,ZA],[18.4,.4,ZA],[18.4,4.7,ZA],[21.2,4.7,ZA],[21.2,3.6,ZA],[21,2.2,ZA]],6);
+const MT=mt;const mW=MST.map((s,i)=>MSEG.filter(g=>g.stage===i).reduce((a,g)=>a+g.dur,0));
+const PSEG=[];let pt=0;function ps(stage,pts,dur){PSEG.push({stage,pl:PL(pts),t0:pt,dur});pt+=dur}
+ps(0,[[SX,8.6,ZB],[SX,5,ZB],[SX,2.5,ZB],[SX,1.6,ZB]],4);ps(1,[[SX,1.6,ZB],[13.2,1.6,ZB],[11.7,1.9,ZB],[10.3,1.9,ZB],[9.9,1.1,ZB],[8.8,.6,ZB]],4);
+ps(2,[[8.4,.6,ZB],[8.4,9.3,ZB],[5.6,8.4,ZB],[5,7.6,ZB],[5,7,ZB]],5);ps(3,[[5,7,ZB],[3.6,6.9,ZB],[3,6.7,ZB],[3.9,6.1,ZB],[3.8,5.6,ZB],[3,5,ZB],[3,3.6,ZB],[3,2.2,ZB]],4);
+const PT0=pt;
+const markVisibleMats=[];
+function trkBuild(list,ws){$('trk').innerHTML=list.map((s,i)=>`<div class="sg" id="sg${i}" style="flex:${(ws?ws[i]:1).toFixed(2)} 1 0;--c:${s[1]}"><div class="t"><div class="f" id="sf${i}"></div></div><div class="n">${s[0]}</div></div>`).join('')}
+trkBuild(PST.map((s,i)=>[s[0],s[1]]),null);
+/* labels */
+const LB=[['เครื่องปั่น A (แบบรอบ)',[-20.2,5.4,ZA]],['กากน้ำตาล A',[-14,3.1,ZA]],['หม้อเคี่ยว B',[-10,8.2,ZA]],['ปั่น B (ต่อเนื่อง)',[-6,3.9,ZA]],['กากน้ำตาล B',[-2.5,3.1,ZA]],['หม้อเคี่ยว C',[1.2,8.2,ZA]],['ถังเลี้ยงผลึก C',[6.7,2.4,ZA]],['ปั่น C (ต่อเนื่อง)',[11,3.9,ZA]],['ถังเก็บกากน้ำตาล',[FX,6.8,ZA]],['รถบรรทุกกากน้ำตาล',[21,5.6,ZA]],['แม็กมา (หัวเชื้อ) กลับหม้อเคี่ยว',[-16,.9,ZA+2.6]],['น้ำตาล A → หม้ออบ',[-24.5,1.4,ZA]],
+ ['ไซโลน้ำตาล',[SX,10,ZB]],['ตะแกรง + แม่เหล็ก',[11,2.5,ZB]],['เครื่องชั่งหลายหัว',[3,7.3,ZB]],['ขึ้นรูปถุง VFFS',[VX,5.4,ZB+1.3]],['ชั่งตรวจสอบ',[-1.5,2.2,ZB]],['ตรวจโลหะ',[-5,2.5,ZB]],['บรรจุกล่อง',[CXF,1.9,ZB-1]],['หุ่นยนต์เรียงพาเลท',[-13.5,6,9.2]],['พันฟิล์ม',[WX,4.8,PZ+2.1]]];
+const labEls=LB.map(l=>{const d=document.createElement('div');d.className='lab';d.textContent=l[0];$('labels').appendChild(d);return d});
+const onM={0:[0],1:[1],2:[2],3:[3],4:[4],5:[5],6:[6],7:[7],8:[8],9:[9]},onP={0:[12],1:[13],2:[],3:[14],4:[15],5:[16],6:[17],7:[18],8:[19],9:[20]};
+const pv=V(0,0,0);let follow=null;
+function placeLabels(){const w=view.clientWidth,h=view.clientHeight;const on=follow&&!follow.done?(follow.kind==='M'?onM:onP)[follow.stage]||[]:[];
+ LB.forEach((l,i)=>{const el=labEls[i];if(!st.lab){el.style.display='none';return}pv.set(...l[1]).project(camera);const vis=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;
+  const crowd=w<600&&camI===0&&!follow&&![0,2,8,12,15,19].includes(i);el.style.display=vis&&!crowd?'':'none';if(!vis||crowd)return;
+  el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px) translate(-50%,calc(-100% - 8px))`;el.classList.toggle('on',on.includes(i))});}
+/* phases */
+function panPh(t){t=((t%60)+60)%60;if(t<8)return {lv:.1+.3*(t/8),g:0};if(t<12)return {lv:.4,g:.05};if(t<44)return {lv:.4+.5*((t-12)/32),g:.05+.95*((t-12)/32),boil:1};if(t<53)return {lv:.9-.85*((t-44)/9),g:1,drop:1};return {lv:0,g:0}}
+function cenPh(t){t=((t%18)+18)%18;if(t<3)return {n:0,load:t/3,w:4};if(t<13)return {n:1,load:1,w:40,spin:1,wash:t>9&&t<11};return {n:2,load:1-(t-13)/5,w:3,dis:1}}
+/* ================= update ================= */
+let st={T:60,speed:1,paused:false,lab:true,cut:true};
+const ov=V(0,0,0),ov2=V(0,0,0);let lastW=null;
+function update(T){
+ goodK(Math.floor(T/BP)+12);
+ MATS.forEach(m=>{m.tt.offset.x=(-T*m.speed/1.2)%1});
+ crShaft.rotation.x=T*.5;roll.rotation.x=-T*.8;screen.position.y=1.6+Math.sin(T*40)*.02;screen.position.x=11+Math.sin(T*40+1)*.02;
+ let k=0;const P=(x,y,z,c,s=1)=>{if(k>=NP)return;dm.position.set(x,y,z);dm.rotation.set(0,0,0);dm.scale.setScalar(s);dm.updateMatrix();parts.setMatrixAt(k,dm.matrix);parts.setColorAt(k,tc.setHex(c));k++};
+ for(const f of FLOWS){const sp=f.sp/f.pl.L;for(let j=0;j<f.n;j++){f.pl.at((T*sp+j/f.n)%1,tv);P(tv.x,tv.y,tv.z,f.col,f.s)}}
+ // A centrifuges
+ centA.forEach((c,i)=>{const s=cenPh(T+c.ph);c.bk.rotation.y=T*s.w;c.crust.scale.set(1-.12*s.load,1,1-.12*s.load);c.crust.visible=s.load>.02;
+  c.crust.material.color.setHex(s.n===2||(s.n===1&&(((T+c.ph)%18)>11))?0xf6f2e8:0x8a6a40);
+  if(s.spin)for(let j=0;j<18;j++){const f=(T*2+j/18)%1,a=hsh(j+i*30)*6.28+T*3;P(c.x+Math.cos(a)*(.9+f*.15),2.2+hsh(j*7)*.9-f*.4,ZA+Math.sin(a)*(.9+f*.15),C_AM,.8)}
+  if(s.wash)for(let j=0;j<12;j++){const f=(T*2+j/12)%1;P(c.x+(hsh(j)-.5)*.4,3.3-f*.6,ZA+(hsh(j*3)-.5)*.4,0x8fd0ff,.8)}
+  if(s.n===0)for(let j=0;j<10;j++){const f=(T*1.6+j/10)%1;P(c.x,3.5-f*.8,ZA-.6+f*.5,C_A,1.2)}
+  if(s.dis)for(let j=0;j<14;j++){const f=(T*1.5+j/14)%1;P(c.x+(hsh(j+i)-.5)*.4,1.9-f*1.0,ZA+(hsh(j*5+i)-.5)*.4,0xffffff,1.1)}});
+ // continuous centrifuges
+ contC.forEach((c,i)=>{c.bk.rotation.y=T*30;const mc=i?C_F:C_BM;
+  for(let j=0;j<26;j++){const f=(T*.9+j/26)%1,a=hsh(j+i*50)*6.28+T*2,r=.32+f*.62;P(c.x+Math.cos(a)*r,2.0+f*1.05,c.z+Math.sin(a)*r,f>.85?0xe8d8b0:0xb89060,.9)}
+  for(let j=0;j<16;j++){const f=(T*2+j/16)%1,a=hsh(j*3+i)*6.28+T*3,r=.75+f*.35;P(c.x+Math.cos(a)*r,2.2+hsh(j*7+i)*.7-f*.3,c.z+Math.sin(a)*r,mc,.8)}});
+ // pans
+ let ci=0;pans.forEach((p,i)=>{const s=panPh(T+p.ph);const h=.2+s.lv*2.9;p.lv.scale.y=Math.max(.01,h);p.lv.position.y=3.3+h/2;p.lv.visible=s.lv>.01;
+  const nc=s.g>0?45:0,sz=.4+s.g*1.3;for(let j=0;j<nc&&ci<NC;j++){const a=hsh(j+i*99)*6.28,r=Math.sqrt(hsh(j*3+i))*1.1,y=3.4+hsh(j*7+i)*h*.95;dm.position.set(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r);dm.rotation.set(j,j*2+T*.3,j*3);dm.scale.setScalar(sz);dm.updateMatrix();crys.setMatrixAt(ci++,dm.matrix)}
+  if(s.boil)for(let j=0;j<12;j++){const f=(T*1.1+j/12)%1,a=hsh(j*13+i)*6.28,r=hsh(j*17+i)*1.1;P(p.x+Math.cos(a)*r,3.3+h+f*1.1,p.z+Math.sin(a)*r,0xffffff,.6+f*.6)}});
+ for(;ci<NC;ci++)crys.setMatrixAt(ci,Z0);crys.instanceMatrix.needsUpdate=true;
+ // crystallizer cooling + final tank level
+ fLvl.scale.y=2.4+1.4*Math.sin(T*.05);fLvl.position.y=fLvl.scale.y/2+.05;
+ // tanker
+ {const tt=((T%TTP)+TTP)%TTP;let z=ZA,vis=true,ar=-.9;if(tt<6)z=lerp(-34,ZA,E(tt/6));else if(tt<30){ar=tt<7.5?lerp(-.9,0,E((tt-6)/1.5)):tt>28.5?lerp(0,-.9,E((tt-28.5)/1.5)):0;
+  if(tt>7.5&&tt<28.5)for(let j=0;j<14;j++){const f=(T*1.5+j/14)%1;P(LX+.2+(hsh(j)-.5)*.1,4.0-f*.9,ZA+(hsh(j*3)-.5)*.1,C_F,1.2)}}else{z=lerp(ZA,22,E((tt-30)/8));if(tt>37)vis=false}
+  tanker.visible=vis;tanker.position.set(LX,0,z+.9);arm.rotation.z=ar*-.0;arm.rotation.y=ar;}
+ // weigher buckets
+ const wPhase=((T%BP)+BP)%BP;buckets.forEach((g,i)=>{const open=wPhase<.35&&(i%3===Math.floor(T/BP)%3);g.rotation.x=open?.9:0});
+ if(wPhase<.6)for(let j=0;j<10;j++){const f=(wPhase/.6+j/10)%1;P(VX+(hsh(j)-.5)*.2,5.2-f*3,ZB+(hsh(j*3)-.5)*.2,0xffffff,.8)}
+ for(let j=0;j<16;j++){const f=(T*.6+j/16)%1;P(8.4+(hsh(j)-.5)*.2,.7+f*8.5,ZB+.38,0xffffff,1)}
+ for(let j=0;j<20;j++){const f=(T*.8+j/20)%1;P(lerp(11.9,10.1,f),1.92+Math.sin(T*40+j)*.02,ZB+(hsh(j*5)-.5)*1.1,0xffffff,.8)}
+ const jc=wPhase>BP-.35?1:wPhase<.12?1:0;jawA.position.z=ZB-.4+jc*.27;jawB.position.z=ZB+.4-jc*.27;
+ hopFill.scale.y=.6+.3*Math.sin(T*.3);siloFill.scale.y=4.6+.8*Math.sin(T*.04);siloFill.position.y=3+siloFill.scale.y/2;
+ for(;k<NP;k++)parts.setMatrixAt(k,Z0);parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true;
+ // bags
+ let bi=0;const kNow=Math.floor(T/BP)+1;let lastRejShown=0;
+ for(let kk=Math.max(0,kNow-60);kk<=kNow&&bi<NB;kk++){const s=bagState(kk,T,ov);if(!s)continue;
+  if(s.gone){if(s.bin&&lastRejShown<6){lastRejShown++;dm.position.set(-1.3+(hsh(kk)-.5)*.6,.56+lastRejShown*.02,ZB+1.4+(hsh(kk*3)-.5)*.3);dm.rotation.set(0,hsh(kk)*3,0);dm.scale.set(1,1,1);dm.updateMatrix();bags.setMatrixAt(bi++,dm.matrix)}continue}
+  dm.position.copy(ov);dm.rotation.set(s.rot||0,0,0);dm.scale.set(1,s.sy||1,1);dm.updateMatrix();bags.setMatrixAt(bi++,dm.matrix)}
+ for(;bi<NB;bi++)bags.setMatrixAt(bi,Z0);bags.instanceMatrix.needsUpdate=true;
+ // pusher & checkweigher
+ {let push=0;for(let kk=kNow-6;kk<=kNow;kk++){if(kk<0||!rej(kk))continue;const u=T-tCW(kk);if(u>=0&&u<.8)push=Math.sin(clamp(u/.8,0,1)*Math.PI)}pusher.position.z=ZB-.8+push*1.1;
+  let lk=-1;for(let kk=kNow;kk>=Math.max(0,kNow-8);kk--){if(T>=tCW(kk)){lk=kk;break}}lastW=lk>=0?{w:weight(lk),bad:rej(lk)}:null;
+  lampCW.material.emissive.setHex(lastW&&lastW.bad&&T-tCW(lk)<1?0xff2020:0x30c050);lampCW.material.color.setHex(lastW&&lastW.bad&&T-tCW(lk)<1?0xff4040:0x40ff70)}
+ // cartons
+ let ct=0;const cN=Math.max(0,Math.floor((T-tArrG(0))/15.5)+1);openCartons.forEach(o=>o.visible=false);
+ for(let c=Math.max(0,cN-20);c<=cN+1&&ct<NCT;c++){const s=cartonState(c,T,ov);if(!s)continue;
+  if(s.open){const o=openCartons[c%2];o.visible=true;o.position.set(ov.x,ov.y-CH/2,ov.z);o.scale.y=s.rise===undefined?1:Math.max(.05,s.rise);o.userData.fl.forEach((h,j)=>h.rotation.x=(j?1:-1)*(Math.PI*.55)*(1-s.flap));continue}
+  dm.position.copy(ov);dm.rotation.set(0,s.ang||0,0);dm.scale.set(1,1,1);dm.updateMatrix();cartons.setMatrixAt(ct++,dm.matrix)}
+ for(;ct<NCT;ct++)cartons.setMatrixAt(ct,Z0);cartons.instanceMatrix.needsUpdate=true;
+ // gantry
+ gantryAt(T,ov2);bridge.position.set(ov2.x,5.4,9.2);carr.position.z=ov2.z-9.2;rod.position.z=ov2.z-9.2;rod.position.y=ov2.y-1.65;
+ // pallets
+ pallets.forEach(p=>p.visible=false);const pN=Math.max(0,Math.floor((T-tArrG(0))/124));let wrapping=false;
+ for(let p=Math.max(0,pN-2);p<=pN+1;p++){const s=palletState(p,T);if(!s)continue;const g=pallets[p%2];g.visible=true;g.position.set(s.x,0,s.z);g.rotation.y=s.ang;
+  const f=g.userData.film;f.visible=s.wrap>0;f.scale.y=Math.max(.01,s.wrap*1.7);f.position.y=.22+f.scale.y/2;if(s.wrap>0&&s.wrap<1){wrapping=true;fcar.position.y=.4+s.wrap*1.5}}
+ turn.rotation.y=0;if(!wrapping)fcar.position.y=.6;
+ // follow
+ if(follow){const t=T-follow.t0;follow.t=t;
+  if(follow.kind==='M'){if(t>=MT){follow.done=true;fMark.visible=false}else{let s=MSEG[0];for(const g of MSEG)if(t>=g.t0)s=g;s.pl.at((t-s.t0)/s.dur,fMark.position);fMark.visible=true;follow.stage=s.stage;follow.se=(t-s.t0)}}
+  else{if(t<PT0){let s=PSEG[0];for(const g of PSEG)if(t>=g.t0)s=g;s.pl.at((t-s.t0)/s.dur,fMark.position);fMark.visible=true;follow.stage=s.stage}
+   else{const k=follow.k;const bs=bagState(k,T,ov);if(bs&&!bs.gone&&T<F(Math.floor(idx[k]/10))+.95){fMark.position.copy(ov);fMark.position.y+=.1;follow.stage=bs.st;if(T<tDrop(k)){fMark.position.set(VX,2.2,ZB);follow.stage=4}}
+    else{const c=Math.floor(idx[k]/10),pIdx=Math.floor(c/8),Lv=Lp(pIdx);const cs=cartonState(c,T,ov);
+     if(T<Lv&&cs){fMark.position.copy(ov);fMark.position.y+=CH/2+.15;follow.stage=T<Pc(c)?7:8}
+     else{const pst=palletState(pIdx,T);if(pst&&T<Lv+11){cartonSlotWorld(c,T,ov);fMark.position.copy(ov);fMark.position.y+=CH/2+.15;follow.stage=T<Lv?8:9}else{follow.done=true;fMark.visible=false}}}}}
+  fRing.rotation.x=Math.PI/2;fRing.rotation.z=T*2}
+}
+/* cameras */
+const CAMS=[['ภาพรวมทั้งโรงงาน',[-32,30,34],[-1,2.5,0]],['เครื่องปั่น A',[-16.5,6.5,2],[-20.2,2.8,-7]],['หม้อเคี่ยว B/C + ปั่นต่อเนื่อง',[-3,9,-21],[-2,3.5,-7]],['ถังกากน้ำตาล + รถ',[12,8.5,-21],[17,3,-6]],['ชั่ง + ขึ้นรูปถุง',[8,6,16],[3.5,3.6,7]],['ชั่งตรวจ + บรรจุกล่อง',[-4,5,15],[-6.5,1.4,7]],['เรียงพาเลท + พันฟิล์ม',[-11,9,22],[-16.5,2.5,10]]];
+let tw=null,camI=0;
+function goCam(i,instant){camI=i;let [,p,t]=CAMS[i];const a=camera.aspect;let f=a<.8?1.75:a<1.2?1.3:1;if(i===0&&a<.8){p=[-38,46,38];t=[-1,2.5,0];f=1.45}
+ const tp=V(...t),pp=V(...p).sub(tp).multiplyScalar(f).add(tp);[...$('cams').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(instant){camera.position.copy(pp);controls.target.copy(tp);tw=null;return}tw={t0:performance.now(),fp:camera.position.clone(),ft:controls.target.clone(),pp,tp};}
+$('cams').innerHTML=CAMS.map((c,i)=>`<button class="btn" id="cam${i}" aria-pressed="false">${c[0]}</button>`).join('');
+CAMS.forEach((c,i)=>$('cam'+i).addEventListener('click',()=>{stopFollow();goCam(i)}));
+controls.addEventListener('start',()=>{tw=null;if(!follow)[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false))});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+/* controls */
+const SPD=[.5,1,2,4];
+$('spd').insertAdjacentHTML('beforeend',SPD.map((s,i)=>`<button class="btn" id="sp${i}" aria-pressed="false">${s}×</button>`).join(''));
+function setSpeed(x){st.speed=x;SPD.forEach((s,i)=>$('sp'+i).setAttribute('aria-pressed',s===x))}
+SPD.forEach((s,i)=>$('sp'+i).addEventListener('click',()=>setSpeed(s)));
+function setPaused(x){st.paused=x;$('play').textContent=x?'เล่นต่อ':'หยุดชั่วคราว';$('play').setAttribute('aria-pressed',x)}
+$('play').addEventListener('click',()=>setPaused(!st.paused));
+function setLab(x){st.lab=x;$('lab').setAttribute('aria-pressed',x)}
+$('lab').addEventListener('click',()=>setLab(!st.lab));
+function setCut(x){st.cut=x;$('cut').setAttribute('aria-pressed',x);cutMats.forEach(m=>{m.transparent=x;m.opacity=x?.28:1;m.depthWrite=!x;m.needsUpdate=true})}
+$('cut').addEventListener('click',()=>setCut(!st.cut));
+const fOff=V(0,0,0);
+function stopFollow(){follow=null;fMark.visible=false;$('fM').setAttribute('aria-pressed',false);$('fP').setAttribute('aria-pressed',false);$('trkH').textContent='เส้นทาง';$('trkS').textContent='กดปุ่มติดตามกากน้ำตาลหรือถุงน้ำตาล แถบนี้จะเดินตามขั้นตอนที่กำลังผ่าน';trkBuild(PST,null)}
+function startFollow(kind){const was=follow&&follow.kind===kind;stopFollow();if(was)return;
+ follow={kind,t0:st.T,stage:0,t:0};tw=null;[...$('cams').children].forEach(b=>b.setAttribute('aria-pressed',false));$(kind==='M'?'fM':'fP').setAttribute('aria-pressed',true);
+ const a=camera.aspect<.8?1.5:1;
+ if(kind==='M'){trkBuild(MST,mW);$('trkH').textContent='เส้นทางของกากน้ำตาล';$('trkS').textContent='จากเครื่องปั่น A ผ่านการเคี่ยวและปั่นซ้ำอีก 2 ขั้น จนเป็นกากน้ำตาลสุดท้ายขึ้นรถ';controls.target.set(-22,4.5,ZA-2.3);fOff.set(-4*a,5*a,-8*a)}
+ else{let k=Math.ceil((st.T+PT0+.2)/BP);while(rej(k))k++;goodK(k+2);follow.k=k;
+  trkBuild(PST,[4,4,5,4,4,3,3,8,10,8]);$('trkH').textContent='เส้นทางของถุงน้ำตาล';$('trkS').textContent='จากไซโลลงเครื่องชั่ง ขึ้นรูปเป็นถุง ตรวจสอบ บรรจุกล่อง จนพาเลทพันฟิล์มเสร็จ (ช่วงรอเต็มพาเลทใช้เวลานาน กดความเร็ว 4× ได้)';controls.target.set(SX,8.6,ZB);fOff.set(4*a,5*a,9*a)}
+ camera.position.copy(controls.target).add(fOff)}
+$('fM').addEventListener('click',()=>startFollow('M'));$('fP').addEventListener('click',()=>startFollow('P'));
+/* readouts */
+const HM=['เหวี่ยงแยกกากน้ำตาล A ออกจากผลึก','พักกากน้ำตาล A รอเคี่ยวใหม่','เคี่ยวกากน้ำตาล A ให้ตกผลึกเพิ่ม','กรวยหมุนแยกน้ำตาล B ออก','พักกากน้ำตาล B','เคี่ยวครั้งสุดท้าย แมสควิตหนืดมาก','กวนให้เย็นช้า ๆ ให้น้ำตาลตกผลึกให้มากที่สุด','แยกน้ำตาล C เป็นแม็กมา ที่เหลือคือกากน้ำตาลสุดท้าย','เก็บรอส่งโรงงานเอทานอลหรืออาหารสัตว์','สูบกากน้ำตาลขึ้นรถบรรทุก'];
+const HP=['น้ำตาลไหลลงจากก้นไซโล','ตะแกรงสั่นคัดก้อน แม่เหล็กดูดเศษโลหะ','กระพ้อยกน้ำตาลขึ้นถังพักเหนือเครื่องชั่ง','เลือกถังชั่งที่รวมกันได้ใกล้ 1 กก. ที่สุด','ฟิล์มม้วนเป็นท่อ เติมน้ำตาล ซีลแล้วตัดเป็นถุง','ชั่งทุกถุง ถุงน้ำหนักขาดถูกปัดตกถัง','ตรวจเศษโลหะปนเปื้อน','ถุงเรียงลงกล่องละ 10 ถุง แล้วปิดเทป','หุ่นยนต์ยกกล่องเรียงลงพาเลท (รอจนครบ 8 กล่อง)','พาเลทหมุนบนแท่น พันฟิล์มรอบกล่อง'];
+function readouts(){const T=st.T,kNow=Math.floor(T/BP);let ok=0,bad=0;for(let kk=0;kk<=kNow;kk++){if(T<tCW(kk))break;rej(kk)?bad++:ok++}
+ $('cBag').textContent=ok;$('cRej').textContent=bad;let cb=0;while(cb<500&&F(cb)+1<T)cb++;$('cBox').textContent=cb;let pp=0;while(pp<60&&Lp(pp)+11<T)pp++;$('cPal').textContent=pp;$('cTk').textContent=Math.max(0,Math.floor((T-30)/TTP)+1);
+ const w=$('cW');if(lastW){w.textContent=lastW.w.toLocaleString();w.className=lastW.bad?'bad':''}
+ const f={mb:(85+Math.sin(T*.2)*.3).toFixed(1),mp:(35+Math.sin(T*.17)*.6).toFixed(1),rec:(89.5+Math.sin(T*.1)*.2).toFixed(1),bpm:Math.round(40+Math.sin(T*.3)),avg:(1002.4+Math.sin(T*.25)*.4).toFixed(1),rej:(bad/Math.max(1,ok+bad)*100).toFixed(1)};for(const x in f)$('f_'+x).textContent=f[x];
+ if(follow){const list=follow.kind==='M'?MST:PST;if(follow.done){list.forEach((s,i)=>{$('sf'+i).style.width='100%';$('sg'+i).classList.remove('on')})}
+  else list.forEach((s,i)=>{let w=0;if(i<follow.stage)w=100;else if(i===follow.stage){if(follow.kind==='M'){let a=0;for(let j=0;j<i;j++)a+=mW[j];w=clamp((follow.t-a)/mW[i],0,1)*100}else w=55}$('sf'+i).style.width=w.toFixed(1)+'%';$('sg'+i).classList.toggle('on',i===follow.stage)});
+  $('hTitle').textContent=follow.done?(follow.kind==='M'?'กากน้ำตาลขึ้นรถบรรทุกแล้ว':'พาเลทพันฟิล์มเสร็จ พร้อมส่งแล้ว'):list[follow.stage][0];
+  $('hSub').textContent=follow.done?'กดติดตามอีกครั้งเพื่อเริ่มใหม่':(follow.kind==='M'?HM:HP)[follow.stage]}
+ else{$('hTitle').textContent='แยกกากน้ำตาลและบรรจุถุง';$('hSub').textContent='เลือกติดตามกากน้ำตาลหรือถุงน้ำตาล'}}
+let last=performance.now(),lastR=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!st.paused)st.T+=dt*st.speed;update(st.T);
+ if(follow&&!follow.done){fOff.copy(camera.position).sub(controls.target);controls.target.lerp(fMark.position,.12);camera.position.copy(controls.target).add(fOff)}
+ if(tw){const u=Math.min(1,(now-tw.t0)/1100),e=E(u);camera.position.lerpVectors(tw.fp,tw.pp,e);controls.target.lerpVectors(tw.ft,tw.tp,e);if(u>=1)tw=null}
+ controls.update();renderer.render(scene,camera);placeLabels();if(now-lastR>150){readouts();lastR=now}requestAnimationFrame(frame)}
+function start(d){st.T=Number.isFinite(+d.T)&&d.T!==undefined?+d.T:60;setSpeed(SPD.includes(d.speed)?d.speed:1);setPaused(!!d.paused);setLab(d.lab!==false);setCut(d.cut!==false);
+ goCam(Number.isInteger(d.cam)?d.cam:0,true);requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,speed:st.speed,paused:st.paused,lab:st.lab,cut:st.cut,cam:camI}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+}
+</script>
+</body>
+</html>
