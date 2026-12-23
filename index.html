@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akarawit Prungkiat · Mechanical design portfolio</title>
+<meta name="claude:search" content="A personal portfolio website for a mechanical design engineer, showing machine and equipment designs made in SolidWorks, AutoCAD and ZW3D. Visitors filter projects by type, open each one in an image gallery, watch animation videos and find contact details. Warm orange and cream look with serif headings, like a designer's online CV or showcase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--or:#d9862b;--or2:#c4711a;--bg:light-dark(#fbf6ef,#17110b);--cream:light-dark(#f4e6d4,#241a10);--card:light-dark(#ffffff,#21180f);--ink:light-dark(#2b1d10,#f6ebdd);--mut:light-dark(#7a6250,#c7b19a);--br:light-dark(#b6621a,#f0a65a);--line:light-dark(#ead9c4,#3a2a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0;font-weight:600}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--or);color:#fff}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+nav b{font-family:Fraunces,serif;font-size:20px;font-weight:600}
+nav div{display:flex;gap:4px}
+nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+nav a:hover,nav a:focus-visible{background:rgba(255,255,255,.18);outline:none}
+@media(max-width:560px){nav a.h{display:none}}
+</style>
+<nav><div class="wrap"><b>Akarawit P.</b><div><a href="#work">Work</a><a href="#sims">3D Sims</a><a class="h" href="#animation">Animation</a><a href="#contact">Contact</a></div></div></nav>
+
+<style>
+.hero{background:var(--or);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px;align-items:center;padding-block:48px 64px}
+.gear{position:absolute;fill:rgba(255,255,255,.12)}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:700}
+.hero .role{font-family:Fraunces,serif;font-size:clamp(20px,2.4vw,26px);margin:14px 0 18px;opacity:.95}
+.hero p{max-width:54ch;font-size:17px;margin:0 0 24px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.tools span{background:#fff;color:var(--br);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+.figs{display:flex;gap:36px;flex-wrap:wrap}
+.figs b{display:block;font-family:Fraunces,serif;font-size:40px;line-height:1}
+.figs small{font-size:14px;opacity:.9}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:#fff;color:var(--br);font-weight:600;text-decoration:none;margin-top:28px}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.shot{position:relative;background:#fbf6ef;border-radius:24px;padding:22px;box-shadow:0 30px 60px -30px rgba(60,25,0,.55)}
+.shot img{width:100%;height:auto;display:block;aspect-ratio:827/853;object-fit:contain}
+.shot figcaption{color:#7a4a18;font-family:Fraunces,serif;font-size:16px;margin-top:8px;text-align:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:32px 48px}.shot{max-width:460px}}
+</style>
+<header class="hero">
+  <svg class="gear" style="width:420px;right:-120px;top:-140px" viewBox="0 0 100 100"><path id="g" d="M43 2h14l2 12 8 3 10-7 10 10-7 10 3 8 12 2v14l-12 2-3 8 7 10-10 10-10-7-8 3-2 12H43l-2-12-8-3-10 7-10-10 7-10-3-8-12-2V43l12-2 3-8-7-10 10-10 10 7 8-3zM50 32a18 18 0 1 0 0 36 18 18 0 1 0 0-36z" fill-rule="evenodd"/></svg>
+  <svg class="gear" style="width:300px;left:-110px;bottom:-130px" viewBox="0 0 100 100"><use href="#g"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>Akarawit Prungkiat</h1>
+      <div class="role">Mechanical Design Engineer</div>
+      <p>I design factory machines from concept to shop drawing: conveyors and lifters for material handling, automation stations for PCB and electronics assembly, jigs and test fixtures, plus plant layouts for warehouses and boiler piping.</p>
+      <div class="tools"><span>SolidWorks</span><span>AutoCAD 2D / 3D</span><span>ZW3D</span><span>Animation</span></div>
+      <div class="figs" id="figs"></div>
+      <a class="btn" href="#work">See the work</a>
+    </div>
+    <figure class="shot" style="margin:0"><img src="img/p08_0.webp" alt="Integrated pallet handling system with lifters, conveyors and guard rails" width="827" height="853"><figcaption>Integrated pallet handling system · SolidWorks</figcaption></figure>
+  </div>
+</header>
+
+<style>
+#work{padding:64px 0 40px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.head h2{font-size:clamp(32px,4vw,46px);color:var(--br)}
+.head p{margin:8px 0 0;color:var(--mut);max-width:60ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.chips button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.chips button:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+.chips span{opacity:.7;margin-left:6px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}
+.card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(120,60,0,.45)}
+.card:focus-visible{outline:3px solid var(--br);outline-offset:3px}
+.card .pic{background:#fdf8f2;aspect-ratio:4/3;display:grid;place-items:center;padding:14px;position:relative}
+.card .pic img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
+.card .n{position:absolute;right:10px;bottom:10px;background:rgba(43,29,16,.75);color:#fff;font-size:13px;border-radius:999px;padding:2px 10px}
+.card .t{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:19px;line-height:1.2}
+.card .m{font-size:14px;color:var(--mut)}
+.card .m b{color:var(--br);font-weight:600}
+</style>
+<section id="work"><div class="wrap">
+  <div class="head"><div><h2>Selected work</h2><p>Projects drawn in SolidWorks, AutoCAD and ZW3D. Open any card to see every view.</p></div></div>
+  <div class="chips" id="chips" role="group" aria-label="Filter projects"></div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<style>
+#sims{padding:24px 0 64px}
+#sims h2{font-size:clamp(32px,4vw,46px);color:var(--br)}
+#sims .sub{color:var(--mut);margin:8px 0 24px;max-width:66ch}
+.sim{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.sim:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(120,60,0,.45)}
+.sim:focus-visible{outline:3px solid var(--br);outline-offset:3px}
+.sim .pic{position:relative;aspect-ratio:4/3;background:#e9e6e2;overflow:hidden}
+.sim .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.sim .tag3{position:absolute;left:10px;top:10px;background:var(--or);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px}
+.sim .t{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.sim h3{font-size:19px;line-height:1.2}
+.sim .th{font-size:14px;color:var(--mut)}
+.sim .m{font-size:14px;color:var(--mut);margin-top:auto;padding-top:6px}
+.sim .m b{color:var(--br);font-weight:600}
+</style>
+<section id="sims"><div class="wrap">
+  <h2>Interactive 3D factory simulations</h2>
+  <p class="sub">Engineering-style process models built with Three.js. Every line runs live: machines cycle, robots move, and you can follow a single part from raw material to finished product. Open any card to explore it in 3D.</p>
+  <div class="chips" id="schips" role="group" aria-label="Filter simulations"></div>
+  <div class="grid" id="sgrid"></div>
+</div></section>
+
+<style>
+#animation{background:var(--cream);padding:64px 0}
+#animation h2{font-size:clamp(32px,4vw,46px);color:var(--br)}
+#animation .sub{color:var(--mut);margin:8px 0 28px}
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.vid{display:flex;flex-direction:column;background:var(--card);border-radius:18px;overflow:hidden;text-decoration:none;border:1px solid var(--line)}
+.vid:focus-visible{outline:3px solid var(--br);outline-offset:3px}
+.vid .p{position:relative;aspect-ratio:16/9;background:#e9e3dc}
+.vid img{width:100%;height:100%;object-fit:cover;display:block}
+.vid .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--or);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.vid .play::after{content:"";border-left:20px solid #fff;border-block:12px solid transparent;margin-left:5px}
+.vid .t{padding:14px 16px}
+.vid h3{font-size:19px}
+.vid small{color:var(--mut);font-size:14px}
+</style>
+<section id="animation"><div class="wrap">
+  <h2>Work with animation</h2>
+  <p class="sub">Motion studies and assembly instructions. Each opens the video on Google Drive.</p>
+  <div class="vids" id="vids"></div>
+</div></section>
+
+<style>
+#contact{background:var(--or);color:#fff;padding:64px 0}
+#contact h2{font-size:clamp(34px,4.4vw,52px)}
+#contact p{max-width:56ch;margin:12px 0 28px;font-size:17px}
+.cl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.ci{background:rgba(255,255,255,.14);border-radius:16px;padding:18px 20px}
+.ci small{display:block;opacity:.85;font-size:14px}
+.ci a,.ci span{font-family:Fraunces,serif;font-size:21px;text-decoration:none;overflow-wrap:anywhere}
+.ci a:hover{text-decoration:underline}
+footer{background:var(--or2);color:#fff;font-size:14px;padding:18px 0;text-align:center}
+</style>
+<section id="contact"><div class="wrap">
+  <h2>Let's build something</h2>
+  <p>Open to mechanical design and process engineering roles. Reach me by any channel below.</p>
+  <div class="cl">
+    <div class="ci"><small>Email</small><a href="mailto:kooglell7410@gmail.com">kooglell7410@gmail.com</a></div>
+    <div class="ci"><small>LINE ID</small><span>Akarawitaw</span></div>
+    <div class="ci"><small>Phone</small><a href="tel:+66834542925">083-454-2925</a></div>
+  </div>
+</div></section>
+<footer>© Akarawit Prungkiat · Mechanical design portfolio</footer>
+
+<style>
+dialog{border:0;padding:0;width:min(1100px,96vw);max-height:94vh;border-radius:20px;background:var(--bg);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:rgba(25,12,2,.72)}
+.dh{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:18px 20px 10px}
+.dh h3{font-size:clamp(22px,3vw,30px)}
+.dh small{color:var(--mut)}
+.x{font:inherit;font-size:26px;line-height:1;width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--cream);color:var(--ink);cursor:pointer}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;height:min(66vh,640px);padding:10px 20px;background:#fdf8f2}
+.slide img{max-width:100%;max-height:100%;object-fit:contain}
+.df{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 18px}
+.df button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--or);color:#fff;cursor:pointer}
+.df button:disabled{opacity:.35;cursor:default}
+.x:focus-visible,.df button:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><div><h3 id="dt"></h3><small id="dm"></small></div><button class="x" id="cls" aria-label="Close">×</button></div>
+  <div class="track" id="trk"></div>
+  <div class="df"><button id="prv">Previous</button><span id="cnt"></span><button id="nxt">Next</button></div>
+</dialog>
+
+<style>
+#sdlg{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0}
+#sdlg[open]{display:flex;flex-direction:column}
+#sdlg .dh{align-items:center;padding:8px 14px;background:var(--or2);color:#fff}
+#sdlg .dh h3{font-size:20px}
+#sdlg .dh small{color:#fff;opacity:.9}
+#sframe{flex:1;width:100%;border:0;background:#dfe5e9}
+</style>
+<dialog id="sdlg" aria-labelledby="st">
+  <div class="dh"><div><h3 id="st"></h3><small id="sm"></small></div><button class="x" id="scls" aria-label="Close 3D model">×</button></div>
+  <iframe id="sframe" title="3D simulation" allow="fullscreen"></iframe>
+</dialog>
+
+<script>
+{
+const P=[
+ ["Chain conveyor for pallet transfer","SolidWorks","handling",["p02_0","p02_1"]],
+ ["X-lift and cam lifter","SolidWorks","handling",["p03_0","p03_1","p03_2"],"Power screw and cam mechanisms"],
+ ["RTV for pallet transfer","SolidWorks","handling",["p04_0","p04_1"],"Roller drive and chain drive pallet"],
+ ["Belt conveyor for miniload","SolidWorks","handling",["p05_0","p05_1"]],
+ ["Roller conveyor","SolidWorks","handling",["p06_0","p06_1"]],
+ ["Automatic warehouse layout","AutoCAD 2D","layout",["p07_0","p07_1"]],
+ ["Integrated pallet handling system","SolidWorks","handling",["p08_0"],"All machines combined"],
+ ["Free roller conveyor for gauge check","SolidWorks","handling",["p09_0"]],
+ ["Pipeline layout for boiler installation","AutoCAD 3D / 2D","layout",["p10_0","p10_1","p10_2"]],
+ ["Foldable bed for home health care","ZW3D","product",["p11_0","p11_1"]],
+ ["Bus seat design concept","ZW3D","product",["p12_4","p12_0","p12_1","p12_2","p12_3"]],
+ ["Rack for carrying parts","ZW3D","handling",["p13_0"]],
+ ["Emergency stretcher concept","SolidWorks","product",["p14_0","p14_1","p14_2","p14_3"]],
+ ["Pointer press needle machine","SolidWorks","auto",["p15_0","p15_1","p15_2"]],
+ ["Motor insertion for speedometer PCB","SolidWorks","auto",["p16_0","p16_1","p16_2"]],
+ ["Turntable and conveyor lifter","SolidWorks","auto",["p17_1","p17_0","p17_2","p17_3"]],
+ ["ICT testing board","SolidWorks","jig",["p18_0","p18_1"]],
+ ["Tooling part","SolidWorks","jig",["p19_0","p19_1"]],
+ ["PCB jig pallet for manual soldering","SolidWorks","jig",["p20_0","p20_1","p20_2","p20_3"]],
+ ["FCT test box: reverse engineering and R&D","SolidWorks","jig",["p21_0","p21_1"]],
+ ["Cutting machine","SolidWorks","auto",["p22_0","p22_1","p22_2","p22_3"]],
+ ["Robot base","SolidWorks","auto",["p23_0"]]
+];
+const C={all:"All",handling:"Conveyors & handling",auto:"Automation machines",jig:"Jigs & test fixtures",product:"Product design",layout:"Plant layout"};
+const V=[["Gantry and roll storage","p24_0","https://drive.google.com/file/d/1w9cHwXvxi3hJC66ajVok_E7Gn1__ANUW/view?usp=sharing"],
+ ["Transfer between buildings","p24_1","https://drive.google.com/file/d/1VpowbbxdvgbrT_kr1myj3Az21ENqZNWv/view?usp=sharing"],
+ ["Electric bed assembly instruction","p24_2","https://drive.google.com/file/d/1h26LNbJMetHINt2IGsX_Qg2w0ilMa219/view?usp=drive_link"]];
+const S=[
+ ["stamping-line","Metal stamping tandem line","ไลน์ปั๊มขึ้นรูปโลหะ 6 เครื่อง","metal","6 presses · robot transfer · kanban","Sax3PHe878DNABZFnUHyqv"],
+ ["biw-welding","Body-in-white welding line","ไลน์เชื่อมตัวถังรถยนต์","metal","8 stations · spot welding robots","5pGddMKp1utdSMmXXavEAS"],
+ ["paint-shop","Automotive paint shop","ไลน์พ่นสีรถยนต์","metal","ED dip · painting robots · ovens","TAvN35im5B7CnZScv4suS3"],
+ ["car-assembly-line","Car final assembly line","สายประกอบรถยนต์","metal","Trim, chassis and final","SvvuUdGWFbod737AHmtfuK"],
+ ["die-casting","High-pressure die casting cell","ไลน์หล่อโลหะแรงดันสูง","metal","Ladle robot · 1,600 t machine · trim","LcNy91XQ9QqkYPjS4Tnf5Y"],
+ ["cnc-line","CNC turning line","ไลน์กลึง CNC","metal","Gantry loader · OP10–OP30","1HT7dp9TGtkGRvpGBASjCp"],
+ ["rebar-mill","Rebar rolling mill","โรงรีดเหล็กเส้น","metal","Reheat furnace · 12 stands · cooling bed","QaRw7suWFyLPPCudjwtmZL"],
+ ["plastic-table-line","Plastic table injection line","สายการผลิตโต๊ะพลาสติก","consumer","Hopper · screw · mold · boxing","KoVTWsCRmPCAf9fTRht4fA"],
+ ["smt-line","PCB / SMT assembly line","สายการผลิต PCB / SMT","consumer","Printer · pick-and-place · reflow","DVoNSdW4CQKpGhNnhS8xsL"],
+ ["tablet-blister-line","Tablet press & blister packing","สายการผลิตยาเม็ดและแผงบลิสเตอร์","consumer","Rotary press · thermoforming · cartons","FfRPntDvf9pcZn2mD3paVq"],
+ ["textile-garment","Weaving & garment sewing","โรงงานทอผ้าและเย็บผ้า","consumer","Looms · cutting · sewing line","YXAbYGLSJL6NrwQunKPvfT"],
+ ["rice-mill","Rice mill","โรงสีข้าว","food","Husking · whitening · colour sorting","A9yXggAZ5x1gpcZzS96t7c"],
+ ["sugar-mill","Sugar mill: milling & diffuser","โรงงานน้ำตาล: ลูกหีบและดิฟฟิวเซอร์","food","Cane dump · 5-mill tandem · diffuser","F8qbrN51v92ARnfFypBx3u"],
+ ["sugar-refinery","Sugar: clarification to drying","โรงงานน้ำตาล: ทำใส ระเหย เคี่ยว ปั่น","food","Clarifier · 5 evaporators · vacuum pans","5NFFi3E79ZnQPdLfCajBzx"],
+ ["molasses-packing","Sugar: molasses & 1 kg packing","โรงงานน้ำตาล: แยกกากน้ำตาลและบรรจุถุง","food","A-B-C boiling · VFFS · palletizing","KCFte6xDWLtukuChGkjX6S"],
+ ["bakery-line","Bread bakery line","โรงงานขนมปัง","food","Mixing · proofing · tunnel oven","ECT1iXWN3zAtqHme1muzPN"],
+ ["can-line","Beverage can line","โรงงานเครื่องดื่มกระป๋อง","food","Filler · seamer · pasteurizer","ELWx7qM5MPtsFMxxX3ndDW"],
+ ["water-bottling-line","Bottled water line","สายการผลิตน้ำดื่มบรรจุขวด","food","Blow molding · filling · labelling","2QdbUi1iszVpCvSsYBDVs1"],
+ ["auto-warehouse","Automated warehouse","คลังสินค้าอัตโนมัติ","infra","High-bay racks · AGVs · sorter","Htqg3TmWn3dBdCyofoJcgM"],
+ ["solar-bess","Solar + battery power plant","โรงไฟฟ้าโซลาร์และแบตเตอรี่","infra","PV field · inverters · BESS","N5pMNU57KKXuqG2zzpCBpx"],
+ ["wastewater-plant","Wastewater treatment plant","โรงบำบัดน้ำเสีย","infra","Screens · aeration · clarifiers","FBj9rk4e5dsbMpC5MMdaUc"],
+ ["glove-line", "Nitrile glove dipping line", "โรงงานผลิตถุงมือยาง", "consumer", "Former chain · latex dip · ovens · stripping", "LFgtQGa4xEDuCPj1kXrxSN"],
+ ["cement-plant", "Cement plant", "โรงงานปูนซีเมนต์", "infra", "Crusher · preheater · rotary kiln · packer", "5v2PCfVgsS7rBPd9roMd5s"],
+ ["float-glass", "Float glass line", "โรงงานกระจกโฟลต", "infra", "Melting furnace · tin bath · lehr · stacking robot", "3PLV3QJMaVskKy6Yx64VZa"],
+ ["paper-mill", "Paper mill", "โรงงานกระดาษ", "consumer", "Pulper · wire · dryers · reel · winder", "4jx3nQep13Xnj6zB6aT4PJ"],
+ ["pet-recycling", "PET bottle recycling", "โรงงานรีไซเคิลขวด PET", "infra", "NIR sorting · flakes · float-sink · pelletizing", "GjPu7gxyNXNmdX53cDcQ2H"],
+ ["ceramic-tile", "Ceramic tile line", "โรงงานกระเบื้องเซรามิก", "consumer", "Press · glazing · inkjet · roller kiln", "CN7psZHTeb82oo9TQV7A5Z"],
+ ["rubber-str20", "STR20 block rubber factory", "โรงงานยางแท่ง STR20", "infra", "Cup lump · crepers · dryer trolleys · baling", "9yA7G5icJr7jQuuRPb3pfG"],
+ ["feed-mill", "Animal feed mill", "โรงงานอาหารสัตว์", "food", "Silos · hammer mill · batching · pellet mill · bagging", "CQdWQdnUBf6G3wvpBcv87N"],
+ ["uht-milk", "UHT milk plant", "โรงงานนม UHT", "food", "Separator · homogenizer · 140°C UHT · aseptic carton filler", "C7f4DaKKJPh4odv6hbhSV1"],
+ ["canned-tuna", "Canned tuna factory", "โรงงานปลาทูน่ากระป๋อง", "food", "Thawing · precooker · loining · seamer · retort", "C6kUjDNVPFDoyx2A9D8scE"],
+ ["frozen-food", "Frozen dumpling plant", "โรงงานอาหารแช่แข็ง", "food", "Forming · steamer · spiral freezer · multihead weigher", "US5NvmpDEvAAJfCxR1ddha"],
+ ["tire-plant", "Tire plant", "โรงงานผลิตยางรถยนต์", "metal", "Banbury · extruder · building drum · curing presses", "HmDYVND1GLzDEruzqqg1Yx"],
+ ["vaccine-fill", "Aseptic vaccine vial filling", "ไลน์บรรจุวัคซีนปลอดเชื้อ", "consumer", "Washer · depyrogenation · isolator filling · capping · inspection", "7By5nibvDePJxy9E4hsK4M"],
+ ["li-battery", "Li-ion cell factory", "โรงงานแบตเตอรี่ลิเธียมไอออน", "infra", "Coating · calendering · winding · dry room · formation", "15FbPfkfHG4F6R7CNbmer5"],
+ ["hdd-assembly", "HDD cleanroom assembly", "ไลน์ประกอบฮาร์ดดิสก์", "consumer", "Cleanroom · disk robot · head stack · helium seal · test racks", "SRXjAuyuGM3ykD9LrYUGSR"],
+ ["aircon-line", "Air-conditioner assembly line", "ไลน์ประกอบเครื่องปรับอากาศ", "metal", "Fin press · compressor hoist · brazing · charging · run test", "QY6QtpEoB3gs9xu1tHsohT"],
+ ["box-former", "Pneumatic case erector & sealer", "เครื่องขึ้นรูปและปิดกล่องนิวเมติก", "consumer", "KD magazine · vacuum erect · flap folding · bottom & top taping", "ATC5Cj53kdAnx3TFiFEGje"]
+];
+const SC={all:"All",metal:"Automotive & metal",food:"Food & agro",consumer:"Consumer & electronics",infra:"Logistics & utilities"};
+const $=id=>document.getElementById(id);
+const imgs=P.reduce((s,p)=>s+p[3].length,0);
+$("figs").innerHTML=[[P.length,"projects"],[S.length,"3D simulations"],[3,"CAD tools"]].map(f=>`<div><b>${f[0]}</b><small>${f[1]}</small></div>`).join("");
+let cur="all";
+function chips(){$("chips").innerHTML=Object.keys(C).map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">${C[k]}<span>${k==="all"?P.length:P.filter(p=>p[2]===k).length}</span></button>`).join("")}
+function grid(){$("grid").innerHTML=P.map((p,i)=>cur!=="all"&&p[2]!==cur?"":`<button class="card" data-i="${i}" aria-label="Open ${p[0]}"><div class="pic"><img src="img/${p[3][0]}.webp" alt="" loading="lazy">${p[3].length>1?`<span class="n">${p[3].length} views</span>`:""}</div><div class="t"><h3>${p[0]}</h3><div class="m"><b>${p[1]}</b> · ${C[p[2]]}</div></div></button>`).join("")}
+chips();grid();
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur=b.dataset.k;chips();grid()});
+let scur="all";
+function sims(){$("schips").innerHTML=Object.keys(SC).map(k=>`<button data-k="${k}" aria-pressed="${k===scur}">${SC[k]}<span>${k==="all"?S.length:S.filter(s=>s[3]===k).length}</span></button>`).join("");
+ $("sgrid").innerHTML=S.filter(s=>scur==="all"||s[3]===scur).map(s=>`<a class="sim" href="sim/${s[0]}.html" data-s="${s[0]}"><div class="pic"><img src="img/sim/${s[0]}.webp" alt="" loading="lazy"><span class="tag3">3D</span></div><div class="t"><h3>${s[1]}</h3><div class="th">${s[2]}</div><div class="m"><b>Three.js</b> · ${s[4]}</div></div></a>`).join("")}
+sims();
+$("schips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;scur=b.dataset.k;sims()});
+const sd=$("sdlg"),sf=$("sframe");
+function openSim(k){const s=S.find(x=>x[0]===k);if(!s)return;$("st").textContent=s[1];$("sm").textContent=s[2];sf.src="sim/"+k+".html";if(!sd.open)sd.showModal();document.documentElement.style.overflow="hidden";$("scls").focus();try{history.replaceState(null,"","#sim-"+k)}catch(e){}}
+$("sgrid").addEventListener("click",e=>{const a=e.target.closest(".sim");if(!a||e.ctrlKey||e.metaKey)return;e.preventDefault();openSim(a.dataset.s)});
+$("scls").onclick=()=>sd.close();
+sd.addEventListener("close",()=>{sf.src="about:blank";document.documentElement.style.overflow="";try{history.replaceState(null,"","#sims")}catch(e){}});
+const fromHash=()=>{const m=location.hash.match(/^#sim-(.+)$/);if(m)openSim(m[1])};
+addEventListener("hashchange",fromHash);fromHash();
+$("vids").innerHTML=V.map(v=>`<a class="vid" href="${v[2]}" target="_blank" rel="noopener"><div class="p"><img src="img/${v[1]}.webp" alt="" loading="lazy"><span class="play"></span></div><div class="t"><h3>${v[0]}</h3><small>Watch on Google Drive</small></div></a>`).join("");
+const d=$("dlg"),trk=$("trk");let n=0,idx=0;
+function upd(){$("cnt").textContent=`${idx+1} / ${n}`;$("prv").disabled=idx===0;$("nxt").disabled=idx===n-1}
+function go(i){idx=Math.max(0,Math.min(n-1,i));trk.scrollTo({left:idx*trk.clientWidth,behavior:"smooth"});upd()}
+$("grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;const p=P[+c.dataset.i];
+ $("dt").textContent=p[0];$("dm").textContent=[p[1],C[p[2]],p[4]].filter(Boolean).join(" · ");
+ trk.innerHTML=p[3].map(s=>`<div class="slide"><img src="img/${s}.webp" alt="${p[0]}"></div>`).join("");
+ n=p[3].length;idx=0;d.showModal();trk.scrollLeft=0;upd();$("cls").focus()});
+trk.addEventListener("scroll",()=>{const i=Math.round(trk.scrollLeft/trk.clientWidth);if(i!==idx){idx=i;upd()}},{passive:true});
+$("prv").onclick=()=>go(idx-1);$("nxt").onclick=()=>go(idx+1);$("cls").onclick=()=>d.close();
+d.addEventListener("click",e=>{if(e.target===d)d.close()});
+d.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)});
+}
+</script>
+</body>
+</html>
